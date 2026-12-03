@@ -17,7 +17,10 @@ import { uiLabel, useAppPagesUi } from "@/hooks/useAppPagesUi";
 import {
   Check,
   ChevronRight,
-  Heart,
+  Heart,  MessageCircle,
+  ShieldCheck,
+  RotateCcw,
+
   Minus,
   Plus,
   Share2,
@@ -491,7 +494,35 @@ const ProductDetail = () => {
                       <Share2 size={14} className="xs:size-[16px] md:size-[20px]" />
                     </Button>
                   )}
-                </div>
+                </div>
+                <div className="rounded-2xl bg-muted/60 border border-border/80 p-3.5 mb-5 space-y-3">
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="flex flex-col items-center gap-1">
+                      <ShieldCheck size={16} className="text-emerald-600" />
+                      <span className="text-[11px] font-semibold text-foreground leading-tight">3D Secure &amp; iyzico</span>
+                    </div>
+                    <div className="flex flex-col items-center gap-1">
+                      <Truck size={16} className="text-emerald-600" />
+                      <span className="text-[11px] font-semibold text-foreground leading-tight">Hızlı Kargo</span>
+                    </div>
+                    <div className="flex flex-col items-center gap-1">
+                      <RotateCcw size={16} className="text-emerald-600" />
+                      <span className="text-[11px] font-semibold text-foreground leading-tight">14 Gün İade</span>
+                    </div>
+                  </div>
+                  {settings.phones?.[0] && (
+                    <a
+                      href={`https://wa.me/${settings.phones[0].replace(/\D/g, "").replace(/^0/, "90")}?text=${encodeURIComponent(`Merhaba, "${cleanProductTitle(product.name)}" (₺${product.price.toFixed(2)}) ürünü hakkında bilgi almak istiyorum.`)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-center gap-2 w-full rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-bold py-2.5 px-4 transition-colors shadow-xs"
+                    >
+                      <MessageCircle size={15} />
+                      <span>WhatsApp’tan Bu Ürünü Sor</span>
+                    </a>
+                  )}
+                </div>
+
 
                 <div className="space-y-1.5 xs:space-y-2 sm:space-y-2 md:space-y-3 mb-4 xs:mb-4 sm:mb-6 md:mb-6">
                   {(effectiveStock > 0 ? inStockTitle : outOfStockStatusTitle) && (
