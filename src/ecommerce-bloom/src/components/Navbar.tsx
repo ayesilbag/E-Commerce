@@ -104,7 +104,7 @@ const Navbar = () => {
                 <img
                   src={logoUrl}
                   alt={siteName}
-                  className="h-9 w-9 object-contain md:hidden"
+                  className="h-11 sm:h-12 w-auto max-w-[170px] object-contain md:hidden"
                 />
                 <img
                   src={logoUrl}
