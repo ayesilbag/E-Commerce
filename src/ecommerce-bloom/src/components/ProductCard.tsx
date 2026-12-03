@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Product } from "@/types";
-import { getImageUrl } from "@/lib/product-utils";
+import { cleanProductSnippet, cleanProductTitle, getImageUrl } from "@/lib/product-utils";
 import { Button } from "@/components/ui/button";
 import { Heart, Loader2, ShoppingBag, Star } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -25,6 +25,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
   const newBadge = uiLabel(productUi?.newBadge);
   const wishlistAriaLabel = uiLabel(productUi?.cardWishlistAriaLabel);
 
+  const discountPercent = product.originalPrice && product.originalPrice > product.price ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100) : 0;
   const badgeLabel =
     product.badge === 'Sale' ? saleBadge : product.badge ? newBadge : undefined;
 
@@ -60,9 +61,13 @@ const ProductCard = ({ product }: ProductCardProps) => {
   return (
     <Link
       to={`/product/${product.id}`}
-      className="group relative bg-card rounded-xl md:rounded-2xl overflow-hidden border border-border transition-all duration-300 hover:shadow-md flex flex-col h-full"
+      className="group relative bg-card rounded-2xl overflow-hidden border border-border/80 transition-all duration-300 hover:shadow-lg hover:border-primary/35 hover:-translate-y-1 flex flex-col h-full"
     >
-      {product.badge && badgeLabel && (
+      {discountPercent > 0 ? (
+        <div className="absolute top-2.5 left-2.5 z-10 px-2 py-0.5 rounded-full text-[11px] font-bold text-white bg-rose-500 shadow-xs">
+          -%{discountPercent}
+        </div>
+      ) : product.badge && badgeLabel && (
         <div className={`
           absolute top-2 md:top-4 left-2 md:left-4 z-10 px-1.5 xs:px-2 py-0.5 md:py-1 rounded text-xs font-medium text-white
           ${product.badge === 'Sale' ? 'bg-red-500' : 'bg-primary'}
@@ -84,12 +89,12 @@ const ProductCard = ({ product }: ProductCardProps) => {
       </button>
       )}
 
-      <div className="relative aspect-square overflow-hidden">
+      <div className="relative aspect-square overflow-hidden bg-white dark:bg-muted/20">
         <img
           src={getImageUrl(product.image)}
-          alt={product.name}
+          alt={cleanProductTitle(product.name)}
           loading="lazy"
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+          className="w-full h-full object-contain p-2 transition-transform duration-500 group-hover:scale-105"
         />
 
         {addToCartLabel && (
@@ -121,16 +126,16 @@ const ProductCard = ({ product }: ProductCardProps) => {
           <span className="text-xs text-muted-foreground ml-1">({product.rating})</span>
         </div>
 
-        <h3 className="font-medium text-foreground text-sm line-clamp-1 mb-1">
-          {product.name}
+        <h3 className="font-medium text-foreground text-sm line-clamp-2 mb-1">
+          {cleanProductTitle(product.name)}
         </h3>
 
         <p className="text-xs text-muted-foreground line-clamp-2 flex-1">
-          {product.description}
+          {cleanProductSnippet(product.description)}
         </p>
 
         <div className="flex items-baseline mt-2">
-          <span className="font-semibold text-sm">₺{product.price.toFixed(2)}</span>
+          <span className="font-bold text-base text-foreground">₺{product.price.toFixed(2)}</span>
           {product.originalPrice && (
             <span className="ml-1 text-xs text-muted-foreground line-through">
               ₺{product.originalPrice.toFixed(2)}

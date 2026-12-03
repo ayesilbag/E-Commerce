@@ -24,27 +24,28 @@ const CampaignBanner = () => {
     return (
       <Link
         to={banner.href || "/shop"}
-        className={`group relative overflow-hidden rounded-2xl bg-gradient-to-br ${gradient} ${className} hover:shadow-xl transition-all duration-300`}
+        className={`group relative overflow-hidden rounded-3xl bg-gradient-to-br ${gradient} ${className} border border-white/15 shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300`}
       >
         {imageUrl && (
           <img
             src={imageUrl}
             alt={banner.title}
-            className="absolute inset-0 w-full h-full object-cover opacity-20 group-hover:opacity-25 group-hover:scale-105 transition-all duration-500"
+            className="absolute inset-0 w-full h-full object-cover opacity-20 group-hover:opacity-30 group-hover:scale-105 transition-all duration-500"
           />
         )}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-black/10 to-transparent pointer-events-none" />
         <div className="relative z-10">
           {banner.badge && (
-            <span className="inline-block bg-white/20 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full mb-2 backdrop-blur-sm">
+            <span className="inline-block bg-white/20 border border-white/25 text-white text-[11px] font-semibold px-2.5 py-0.5 rounded-full mb-2.5 backdrop-blur-md">
               {banner.badge}
             </span>
           )}
-          <h3 className={`text-white font-bold leading-tight mb-1 ${titleClass}`}>{banner.title}</h3>
+          <h3 className={`text-white font-bold leading-snug mb-1.5 drop-shadow-xs ${titleClass}`}>{banner.title}</h3>
           {banner.subtitle && (
-            <p className="text-primary-foreground/70 text-xs mb-3">{banner.subtitle}</p>
+            <p className="text-white/85 text-xs sm:text-sm mb-3.5 max-w-md">{banner.subtitle}</p>
           )}
           {banner.linkLabel && (
-            <span className={`inline-flex items-center gap-1 text-white text-xs font-semibold group-hover:gap-2 transition-all ${linkClass}`}>
+            <span className={`inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/25 backdrop-blur-sm text-white text-xs font-semibold px-3.5 py-1.5 rounded-full group-hover:gap-2.5 transition-all ${linkClass}`}>
               {banner.linkLabel} <ArrowRight className="w-3.5 h-3.5" />
             </span>
           )}

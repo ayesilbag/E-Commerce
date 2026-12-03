@@ -21,25 +21,25 @@ const CategoryPill = ({ category }: { category: Category }) => {
   return (
     <Link
       to={`/category/${encodeURIComponent(category.slug)}`}
-      className="group flex flex-col items-center gap-2 shrink-0 w-20 sm:w-24"
+      className="group flex flex-col items-center gap-2.5 shrink-0 w-24 sm:w-28"
     >
-      <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-full border-2 border-border group-hover:border-primary/50 overflow-hidden bg-muted/50 transition-all duration-200 group-hover:shadow-md">
+      <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border border-border/80 group-hover:border-primary/50 overflow-hidden bg-muted/40 shadow-xs transition-all duration-300 group-hover:shadow-md group-hover:-translate-y-1">
         {showImage ? (
           <img
             src={imageUrl!}
             alt={displayName}
             loading="lazy"
-            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
             onError={() => setImageFailed(true)}
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-primary/10">
-            <Icon className="w-7 h-7 sm:w-8 sm:h-8 text-primary/70" strokeWidth={1.5} />
+          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/15 to-primary/5">
+            <Icon className="w-8 h-8 sm:w-9 sm:h-9 text-primary/80" strokeWidth={1.6} />
           </div>
         )}
-        <div className="absolute inset-0 bg-primary/10 opacity-0 group-hover:opacity-100 transition-opacity duration-200 rounded-full" />
+        <div className="absolute inset-0 ring-1 ring-inset ring-black/5 group-hover:ring-primary/30 rounded-2xl transition-all" />
       </div>
-      <span className="text-[10px] sm:text-xs font-medium text-foreground text-center leading-tight line-clamp-2 group-hover:text-primary/80 transition-colors">
+      <span className="text-[11px] sm:text-xs font-semibold text-foreground text-center leading-snug line-clamp-2 group-hover:text-primary transition-colors">
         {displayName}
       </span>
     </Link>
@@ -107,16 +107,19 @@ const Categories = () => {
     <section className="py-6 sm:py-8 bg-card border-b border-border">
       <div className="container-custom px-4 sm:px-6">
         {(sectionTitle || viewAllLink) && (
-        <div className="flex items-center justify-between mb-4 sm:mb-5">
+        <div className="flex items-center justify-between mb-5 sm:mb-6">
           {sectionTitle && (
-          <h2 className="text-sm sm:text-base font-semibold text-foreground uppercase tracking-wide">
-            {sectionTitle}
-          </h2>
+          <div className="flex items-center gap-2.5">
+            <span className="w-1 h-5 rounded-full bg-primary" />
+            <h2 className="text-base sm:text-lg font-bold text-foreground tracking-tight">
+              {sectionTitle}
+            </h2>
+          </div>
           )}
           {viewAllLink && (
           <Link
             to="/categories"
-            className="text-xs font-medium text-primary hover:text-primary/80 hover:underline transition-colors"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/15 px-3 py-1.5 rounded-full transition-colors"
           >
             {viewAllLink}
           </Link>

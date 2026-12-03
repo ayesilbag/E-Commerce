@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Grid3X3, List } from "lucide-react";
 import { getCategories } from "@/services/categories.service";
 import { getProducts } from "@/services/products.service";
-import { formatCategoryName, sortCategoriesForDisplay } from "@/lib/category-utils";
+import { formatCategoryName, sortCategoriesForDisplay, toSeoSlug } from "@/lib/category-utils";
 import CategoryCard from "@/components/CategoryCard";
 import type { Category, Product } from "@/types";
 import { uiLabel, useAppPagesUi } from "@/hooks/useAppPagesUi";
@@ -24,11 +24,13 @@ const CategoryPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const normalizedParamSlug = categorySlug ? toSeoSlug(decodeURIComponent(categorySlug)) : "";
+
   const category = categorySlug
     ? categories.find(
         (c) =>
-          c.slug.toLowerCase() === decodeURIComponent(categorySlug).toLowerCase() ||
-          c.name.toLowerCase() === decodeURIComponent(categorySlug).toLowerCase()
+          toSeoSlug(c.slug) === normalizedParamSlug ||
+          toSeoSlug(c.name) === normalizedParamSlug
       )
     : null;
 
@@ -46,11 +48,11 @@ const CategoryPage = () => {
         setCategories(sortCategoriesForDisplay(categoriesData.filter((c) => c.isActive)));
 
         if (categorySlug) {
-          const slug = decodeURIComponent(categorySlug);
+          const slug = toSeoSlug(decodeURIComponent(categorySlug));
           const matched = categoriesData.find(
             (c) =>
-              c.slug.toLowerCase() === slug.toLowerCase() ||
-              c.name.toLowerCase() === slug.toLowerCase()
+              toSeoSlug(c.slug) === slug ||
+              toSeoSlug(c.name) === slug
           );
 
           if (matched) {

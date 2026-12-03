@@ -43,52 +43,55 @@ const NewsletterSection = () => {
   };
 
   return (
-    <section className="relative section-padding overflow-hidden">
-      <div className="absolute inset-0 bg-primary/5"></div>
+    <section className="py-10 md:py-14 bg-background">
+      <div className="container-custom px-4 sm:px-6">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/10 via-primary/5 to-card border border-primary/20 px-5 py-10 sm:px-10 sm:py-12 text-center shadow-sm">
+          <div className="pointer-events-none absolute -top-16 -right-16 w-56 h-56 rounded-full bg-primary/10 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-16 -left-16 w-56 h-56 rounded-full bg-primary/10 blur-3xl" />
 
-      <div className="container-custom relative z-10 px-2 xs:px-4 sm:px-6">
-        <div className="max-w-4xl mx-auto text-center">
-          <div className="inline-block p-2 xs:p-2.5 md:p-3 bg-primary/10 rounded-full mb-4 xs:mb-5 md:mb-6">
-            <Mail size={18} className="xs:size-[20px] md:size-[24px] text-primary" />
-          </div>
-          <h2 className="text-base font-semibold uppercase tracking-wide mb-2">
-            {newsletter.title}
-          </h2>
-          {newsletter.description && (
-            <p className="text-muted-foreground mb-4 xs:mb-6 md:mb-8 max-w-xl mx-auto text-xs">
-              {newsletter.description}
-            </p>
-          )}
-
-          <form
-            className="flex flex-col xs:flex-row gap-2 xs:gap-3 md:gap-3 max-w-lg mx-auto"
-            onSubmit={handleSubmit}
-          >
-            <input
-              type="email"
-              placeholder={newsletter.placeholder || undefined}
-              className="flex-1 rounded-lg border border-border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-            {newsletter.buttonLabel && (
-            <Button
-              type="submit"
-              className="btn-gradient px-4 py-2 text-sm h-9 whitespace-nowrap"
-              disabled={isLoading}
-            >
-              {isLoading && newsletter.submittingLabel
-                ? newsletter.submittingLabel
-                : newsletter.buttonLabel}
-            </Button>
+          <div className="relative z-10 max-w-2xl mx-auto">
+            <div className="inline-flex items-center justify-center w-12 h-12 bg-primary/15 border border-primary/20 rounded-2xl mb-4">
+              <Mail size={22} className="text-primary" />
+            </div>
+            <h2 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight mb-2">
+              {newsletter.title}
+            </h2>
+            {newsletter.description && (
+              <p className="text-muted-foreground mb-6 max-w-lg mx-auto text-sm leading-relaxed">
+                {newsletter.description}
+              </p>
             )}
-          </form>
 
-          {newsletter.disclaimer && (
-            <p className="mt-2 xs:mt-3 md:mt-4 text-xs text-muted-foreground">
-              {newsletter.disclaimer}
-            </p>
-          )}
+            <form
+              className="flex flex-col sm:flex-row gap-2.5 max-w-md mx-auto"
+              onSubmit={handleSubmit}
+            >
+              <input
+                type="email"
+                placeholder={newsletter.placeholder || undefined}
+                className="flex-1 rounded-xl border border-border bg-background px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+              {newsletter.buttonLabel && (
+              <Button
+                type="submit"
+                className="btn-gradient px-6 py-2.5 text-sm font-semibold h-10 rounded-xl whitespace-nowrap"
+                disabled={isLoading}
+              >
+                {isLoading && newsletter.submittingLabel
+                  ? newsletter.submittingLabel
+                  : newsletter.buttonLabel}
+              </Button>
+              )}
+            </form>
+
+            {newsletter.disclaimer && (
+              <p className="mt-3.5 text-xs text-muted-foreground">
+                {newsletter.disclaimer}
+              </p>
+            )}
+          </div>
         </div>
       </div>
     </section>

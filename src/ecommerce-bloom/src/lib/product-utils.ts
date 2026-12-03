@@ -69,3 +69,46 @@ export const getCategoryImageUrl = (image: string | undefined): string => {
   if (!image) return '/placeholder.svg';
   return getImageUrl(image);
 };
+
+const PRODUCT_UPPER_UNITS = new Set(['ML', 'LT', 'GR', 'KG', 'CM', 'MM', 'GB', 'TB', 'MB', 'LED', 'USB', 'HD', '4K', 'TV', 'PC', 'SPF']);
+
+/** Pazar yerinden gelen tekrarlı / TAM BÜYÜK ürün başlıklarını okunaklı hale getirir */
+export const cleanProductTitle = (raw: string | undefined): string => {
+  if (!raw) return '';
+  let text = raw.replace(/\s+/g, ' ').trim();
+  // Ardışık tekrar eden kelimeleri tekilleştir (örn. "KOLONYA KOLONYA" -> "KOLONYA")
+  text = text.replace(/\b([^\s]+)(\s+\1)+\b/gi, '$1');
+
+  const letters = text.replace(/[^A-Za-zÇĞİÖŞÜçğıöşü]/g, '');
+  const upperLetters = letters.replace(/[^A-ZÇĞİÖŞÜ]/g, '');
+  const isMostlyUpper = letters.length > 6 && upperLetters.length / letters.length > 0.75;
+
+  if (!isMostlyUpper) return text;
+
+  return text
+    .toLocaleLowerCase('tr-TR')
+    .split(' ')
+    .map((word) => {
+      const upper = word.toLocaleUpperCase('tr-TR');
+      if (PRODUCT_UPPER_UNITS.has(upper)) return upper;
+      if (word.length <= 2 && /^(ve|de|da|bu|şu)$/i.test(word)) return word;
+      return word.charAt(0).toLocaleUpperCase('tr-TR') + word.slice(1);
+    })
+    .join(' ');
+};
+
+/** Kartlarda ham barkod / markdown kalıntılarını temizleyip kısa özet üretir */
+export const cleanProductSnippet = (raw: string | undefined, maxLen = 140): string => {
+  if (!raw) return '';
+  let text = raw
+    .replace(/\*+[_~\s]*\d{8,14}[_~\s]*\*+/g, ' ')
+    .replace(/(^|\s)\d{8,14}(\s|$)/g, ' ')
+    .replace(/[*_`#]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (text.length > maxLen) {
+    text = text.slice(0, maxLen).replace(/\s+\S*$/, '') + '…';
+  }
+  return text;
+};

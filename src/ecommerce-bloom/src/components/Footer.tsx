@@ -37,7 +37,7 @@ const Footer = () => {
                   <img
                     src={logoUrl}
                     alt={settings.siteName}
-                    className="h-10 w-10 object-contain md:hidden"
+                    className="h-10 w-auto max-w-[160px] object-contain md:hidden"
                   />
                   <img
                     src={logoUrl}
@@ -153,11 +153,22 @@ const Footer = () => {
                     {nav?.workingHoursLabel && (
                       <p className="font-medium">{nav.workingHoursLabel}</p>
                     )}
-                    {settings.workingHours.map((hours) => (
-                      <p key={hours} className="text-xs">
-                        {hours}
-                      </p>
-                    ))}
+                    {settings.workingHours.map((hours) => {
+                      const parts = hours.trim().split(/\s{2,}/);
+                      if (parts.length === 2) {
+                        return (
+                          <p key={hours} className="text-xs flex justify-between gap-3 max-w-[220px]">
+                            <span>{parts[0]}</span>
+                            <span className="tabular-nums">{parts[1]}</span>
+                          </p>
+                        );
+                      }
+                      return (
+                        <p key={hours} className="text-xs">
+                          {hours}
+                        </p>
+                      );
+                    })}
                   </li>
                 )}
               </ul>

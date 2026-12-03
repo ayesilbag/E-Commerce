@@ -83,49 +83,63 @@ const ProductRow = ({
 
   if (!isLoading && products.length === 0) return null;
 
+  const useBalancedGrid = !isLoading && products.length > 0 && products.length <= 4;
+
   return (
-    <section className="py-6 sm:py-8 bg-card border-b border-border">
+    <section className="py-7 sm:py-10 bg-background border-b border-border/60">
       <div className="container-custom px-4 sm:px-6">
-        <div className="flex items-end justify-between mb-4 sm:mb-5">
-          <div>
-            <h2 className="text-sm sm:text-base font-semibold text-foreground uppercase tracking-wide">
-              {title}
-            </h2>
-            {subtitle && (
-              <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>
-            )}
+        <div className="flex items-end justify-between gap-3 mb-5 sm:mb-6">
+          <div className="flex items-start gap-2.5">
+            <span className="w-1 h-5 rounded-full bg-primary mt-1 shrink-0" />
+            <div>
+              <h2 className="text-base sm:text-lg font-bold text-foreground tracking-tight">
+                {title}
+              </h2>
+              {subtitle && (
+                <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">{subtitle}</p>
+              )}
+            </div>
           </div>
           {viewAllLink && (
           <Link
             to={viewAllHref}
-            className="text-xs font-medium text-primary hover:text-primary/80 hover:underline transition-colors shrink-0"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/15 px-3 py-1.5 rounded-full transition-colors shrink-0"
           >
             {viewAllLink}
           </Link>
           )}
         </div>
 
+        {useBalancedGrid ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
+            {products.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        ) : (
         <div className="relative">
           {canScrollLeft && (
             <button
               onClick={() => scroll("left")}
-              className="absolute -left-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 flex items-center justify-center bg-card rounded-full shadow-md border border-border hover:bg-muted/50 transition-all"
+              className="absolute -left-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 flex items-center justify-center bg-card rounded-full shadow-md border border-border hover:border-primary/40 hover:bg-accent transition-all"
+              aria-label="Sola kaydır"
             >
-              <ChevronLeft className="w-4 h-4 text-muted-foreground" />
+              <ChevronLeft className="w-4 h-4 text-foreground" />
             </button>
           )}
           {canScrollRight && (
             <button
               onClick={() => scroll("right")}
-              className="absolute -right-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 flex items-center justify-center bg-card rounded-full shadow-md border border-border hover:bg-muted/50 transition-all"
+              className="absolute -right-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 flex items-center justify-center bg-card rounded-full shadow-md border border-border hover:border-primary/40 hover:bg-accent transition-all"
+              aria-label="Sağa kaydır"
             >
-              <ChevronRight className="w-4 h-4 text-muted-foreground" />
+              <ChevronRight className="w-4 h-4 text-foreground" />
             </button>
           )}
 
           <div
             ref={scrollRef}
-            className="flex gap-3 sm:gap-4 overflow-x-auto pb-2"
+            className="flex gap-3.5 sm:gap-4 overflow-x-auto pb-2"
             style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
           >
             {isLoading
@@ -133,13 +147,14 @@ const ProductRow = ({
               : products.map((product) => (
                   <div
                     key={product.id}
-                    className="shrink-0 w-40 xs:w-44 sm:w-48 md:w-52"
+                    className="shrink-0 w-44 xs:w-48 sm:w-52 md:w-56"
                   >
                     <ProductCard product={product} />
                   </div>
                 ))}
           </div>
         </div>
+        )}
       </div>
     </section>
   );

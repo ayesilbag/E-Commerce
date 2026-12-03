@@ -10,7 +10,8 @@ import ProductCard from "@/components/ProductCard";
 import { useCart } from "@/contexts/CartContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { getProduct, getProductReviews, getProducts } from "@/services/products.service";
-import { getImageUrl } from "@/lib/product-utils";
+import { cleanProductTitle, getImageUrl } from "@/lib/product-utils";
+import { formatCategoryName, toSeoSlug } from "@/lib/category-utils";
 import type { Product, Review } from "@/types";
 import { uiLabel, useAppPagesUi } from "@/hooks/useAppPagesUi";
 import {
@@ -288,9 +289,9 @@ const ProductDetail = () => {
                     <ChevronRight size={12} className="xs:size-[14px] md:size-[16px] text-muted-foreground/50 flex-shrink-0" />
                   </>
                 )}
-                <Link to={`/category/${product.category.toLowerCase()}`} className="text-muted-foreground hover:text-primary transition-colors whitespace-nowrap">{product.category}</Link>
+                <Link to={`/category/${toSeoSlug(product.category)}`} className="text-muted-foreground hover:text-primary transition-colors whitespace-nowrap">{formatCategoryName(product.category)}</Link>
                 <ChevronRight size={12} className="xs:size-[14px] md:size-[16px] text-muted-foreground/50 flex-shrink-0" />
-                <span className="text-muted-foreground font-medium line-clamp-1">{product.name}</span>
+                <span className="text-muted-foreground font-medium line-clamp-1">{cleanProductTitle(product.name)}</span>
               </div>
             </div>
           </div>
