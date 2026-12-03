@@ -92,10 +92,17 @@ const Navbar = () => {
 
   return (
     <header
-      className={`sticky top-0 z-40 bg-background border-b border-border transition-transform duration-300 ease-in-out ${
+      className={`sticky top-0 z-40 bg-background/90 backdrop-blur-md border-b border-border/80 transition-transform duration-300 ease-in-out ${
         isHidden ? '-translate-y-full' : 'translate-y-0'
       } ${isScrolled ? 'shadow-sm' : ''}`}
     >
+      <div className="bg-[#0B1F1A] text-emerald-100 text-[11px] sm:text-xs py-1.5 px-3 text-center font-medium tracking-wide">
+        <span className="text-emerald-300 font-bold">Sıfır Risk Güvencesi</span>
+        <span className="mx-2 opacity-40">•</span>
+        <span>3D Secure &amp; iyzico</span>
+        <span className="hidden sm:inline mx-2 opacity-40">•</span>
+        <span className="hidden sm:inline">14 Gün Koşulsuz İade</span>
+      </div>
       <div className="container-custom px-2 xs:px-4 sm:px-6">
         <div className="flex items-center justify-between h-14 xs:h-16 md:h-20">
           <Link to="/" className="flex items-center shrink-0">

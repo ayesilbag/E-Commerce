@@ -34,6 +34,8 @@ import { SiteSettingsProvider } from "./contexts/SiteSettingsContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import LegalPage from "./pages/LegalPage";
 import PageSeoManager from "./components/PageSeoManager";
+import FloatingWhatsApp from "./components/FloatingWhatsApp";
+import MobileBottomNav from "./components/MobileBottomNav";
 import { LEGAL_PAGE_ROUTES, LEGACY_LEGAL_REDIRECTS } from "./constants/legal-pages";
 import { UI_CODE } from "./services/site-settings.service";
 
@@ -69,6 +71,8 @@ const App = () => (
             <Sonner />
             <BrowserRouter>
               <PageSeoManager />
+              <FloatingWhatsApp />
+              <MobileBottomNav />
               <Routes>
                 <Route path="/" element={<Index />} />
                 <Route path="/shop" element={<Shop />} />
