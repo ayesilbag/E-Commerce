@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { Mail } from "lucide-react";
+import { Mail, Sparkles } from "lucide-react";
 import { subscribeNewsletter } from "@/services/newsletter.service";
 import { useSiteSettings } from "@/contexts/SiteSettingsContext";
 
@@ -45,52 +45,60 @@ const NewsletterSection = () => {
   return (
     <section className="py-10 md:py-14 bg-background">
       <div className="container-custom px-4 sm:px-6">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/10 via-primary/5 to-card border border-primary/20 px-5 py-10 sm:px-10 sm:py-12 text-center shadow-sm">
-          <div className="pointer-events-none absolute -top-16 -right-16 w-56 h-56 rounded-full bg-primary/10 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-16 -left-16 w-56 h-56 rounded-full bg-primary/10 blur-3xl" />
+        <div className="relative overflow-hidden rounded-[2rem] bg-[#0B1F1A] text-white px-6 py-10 sm:px-12 sm:py-14 shadow-xl">
+          <div className="pointer-events-none absolute -top-20 -right-20 w-72 h-72 rounded-full bg-emerald-400/20 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 -left-16 w-72 h-72 rounded-full bg-teal-400/15 blur-3xl" />
 
-          <div className="relative z-10 max-w-2xl mx-auto">
-            <div className="inline-flex items-center justify-center w-12 h-12 bg-primary/15 border border-primary/20 rounded-2xl mb-4">
-              <Mail size={22} className="text-primary" />
-            </div>
-            <h2 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight mb-2">
-              {newsletter.title}
-            </h2>
-            {newsletter.description && (
-              <p className="text-muted-foreground mb-6 max-w-lg mx-auto text-sm leading-relaxed">
-                {newsletter.description}
-              </p>
-            )}
-
-            <form
-              className="flex flex-col sm:flex-row gap-2.5 max-w-md mx-auto"
-              onSubmit={handleSubmit}
-            >
-              <input
-                type="email"
-                placeholder={newsletter.placeholder || undefined}
-                className="flex-1 rounded-xl border border-border bg-background px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-              {newsletter.buttonLabel && (
-              <Button
-                type="submit"
-                className="btn-gradient px-6 py-2.5 text-sm font-semibold h-10 rounded-xl whitespace-nowrap"
-                disabled={isLoading}
-              >
-                {isLoading && newsletter.submittingLabel
-                  ? newsletter.submittingLabel
-                  : newsletter.buttonLabel}
-              </Button>
+          <div className="relative z-10 grid lg:grid-cols-12 gap-6 items-center">
+            <div className="lg:col-span-6 space-y-3 text-center lg:text-left">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-400/15 border border-emerald-400/30 text-emerald-300 text-xs font-semibold">
+                <Sparkles className="w-3.5 h-3.5" />
+                Özel Fırsatlar &amp; Yeni Ürünler
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                {newsletter.title}
+              </h2>
+              {newsletter.description && (
+                <p className="text-emerald-50/75 text-sm leading-relaxed max-w-md mx-auto lg:mx-0">
+                  {newsletter.description}
+                </p>
               )}
-            </form>
+            </div>
 
-            {newsletter.disclaimer && (
-              <p className="mt-3.5 text-xs text-muted-foreground">
-                {newsletter.disclaimer}
-              </p>
-            )}
+            <div className="lg:col-span-6">
+              <form
+                className="flex flex-col sm:flex-row gap-2.5 bg-white/10 p-2 rounded-2xl border border-white/15 backdrop-blur-md"
+                onSubmit={handleSubmit}
+              >
+                <div className="relative flex-1 flex items-center">
+                  <Mail size={16} className="absolute left-3.5 text-emerald-300 pointer-events-none" />
+                  <input
+                    type="email"
+                    placeholder={newsletter.placeholder || "E-posta adresiniz"}
+                    className="w-full bg-transparent text-white placeholder:text-white/55 pl-10 pr-3 py-2.5 text-sm focus:outline-none"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </div>
+                {newsletter.buttonLabel && (
+                  <Button
+                    type="submit"
+                    className="bg-emerald-400 hover:bg-emerald-300 text-[#071914] font-bold px-6 py-2.5 text-sm h-10 rounded-xl whitespace-nowrap"
+                    disabled={isLoading}
+                  >
+                    {isLoading && newsletter.submittingLabel
+                      ? newsletter.submittingLabel
+                      : newsletter.buttonLabel}
+                  </Button>
+                )}
+              </form>
+
+              {newsletter.disclaimer && (
+                <p className="mt-3 text-xs text-emerald-100/60 text-center lg:text-left">
+                  {newsletter.disclaimer}
+                </p>
+              )}
+            </div>
           </div>
         </div>
       </div>

@@ -27,8 +27,8 @@ const Footer = () => {
   })).filter((link) => link.title);
 
   return (
-    <footer className="border-t border-border bg-muted/40 dark:bg-muted/60 text-foreground">
-      <div className="container-custom py-6 md:py-10 lg:py-16 px-2 xs:px-4 sm:px-6">
+    <footer className="border-t border-emerald-950/30 bg-[#081613] text-emerald-50">
+      <div className="container-custom py-10 md:py-14 px-4 sm:px-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-5 gap-4 md:gap-6 lg:gap-12">
           <div className="lg:col-span-2">
             <Link to="/" className="flex items-center mb-3 md:mb-4 lg:mb-6">
@@ -37,12 +37,12 @@ const Footer = () => {
                   <img
                     src={logoUrl}
                     alt={settings.siteName}
-                    className="h-10 w-auto max-w-[160px] object-contain md:hidden"
+                    className="h-10 w-auto max-w-[160px] object-contain md:hidden brightness-0 invert"
                   />
                   <img
                     src={logoUrl}
                     alt={settings.siteName}
-                    className="hidden md:block h-12 lg:h-14 w-auto"
+                    className="hidden md:block h-12 lg:h-14 w-auto brightness-0 invert"
                   />
                 </>
               ) : (
@@ -50,7 +50,7 @@ const Footer = () => {
               )}
             </Link>
             {settings.storefrontContent?.footerDescription && (
-              <p className="text-muted-foreground mb-3 md:mb-4 lg:mb-6 max-w-xs md:max-w-sm text-xs">
+              <p className="text-emerald-100/70 mb-3 md:mb-4 lg:mb-6 max-w-xs md:max-w-sm text-xs">
                 {settings.storefrontContent.footerDescription}
               </p>
             )}
@@ -72,7 +72,7 @@ const Footer = () => {
                     <li key={`${link.href}-${link.label}`}>
                       <Link
                         to={link.href}
-                        className="text-muted-foreground hover:text-primary transition-colors text-xs"
+                        className="text-emerald-100/70 hover:text-emerald-300 transition-colors text-xs"
                       >
                         {link.label}
                       </Link>
@@ -96,7 +96,7 @@ const Footer = () => {
                     <li key={`${link.href}-${link.label}`}>
                       <Link
                         to={link.href}
-                        className="text-muted-foreground hover:text-primary transition-colors text-xs"
+                        className="text-emerald-100/70 hover:text-emerald-300 transition-colors text-xs"
                       >
                         {link.label}
                       </Link>
@@ -114,7 +114,7 @@ const Footer = () => {
                   {nav.contactSectionTitle}
                 </h3>
               )}
-              <ul className="space-y-1.5 md:space-y-2 lg:space-y-3 text-muted-foreground text-xs">
+              <ul className="space-y-1.5 md:space-y-2 lg:space-y-3 text-emerald-100/70 text-xs">
                 {settings.address && (
                   <li>
                     {nav?.addressLabel && <p className="font-medium">{nav.addressLabel}</p>}
@@ -128,7 +128,7 @@ const Footer = () => {
                       <p key={phone} className="text-xs">
                         <a
                           href={`tel:${phone.replace(/\s/g, "")}`}
-                          className="hover:text-primary transition-colors"
+                          className="hover:text-emerald-300 transition-colors"
                         >
                           {phone}
                         </a>
@@ -141,7 +141,7 @@ const Footer = () => {
                     {nav?.emailLabel && <p className="font-medium">{nav.emailLabel}</p>}
                     {settings.emails.map((email) => (
                       <p key={email} className="text-xs">
-                        <a href={`mailto:${email}`} className="hover:text-primary transition-colors">
+                        <a href={`mailto:${email}`} className="hover:text-emerald-300 transition-colors">
                           {email}
                         </a>
                       </p>
@@ -178,13 +178,13 @@ const Footer = () => {
 
         {legalBottomLinks.length > 0 && (
           <>
-            <hr className="border-border my-4 md:my-6 lg:my-8" />
+            <hr className="border-white/10 my-4 md:my-6 lg:my-8" />
             <nav
-              className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs md:text-sm text-muted-foreground mb-4 md:mb-6"
+              className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs md:text-sm text-emerald-100/70 mb-4 md:mb-6"
               aria-label="Yasal sayfalar"
             >
               {legalBottomLinks.map(({ slug, href, title }) => (
-                <Link key={slug} to={href} className="hover:text-primary transition-colors">
+                <Link key={slug} to={href} className="hover:text-emerald-300 transition-colors">
                   {title}
                 </Link>
               ))}
@@ -199,7 +199,7 @@ const Footer = () => {
         />
 
         {nav?.copyrightSuffix && (
-          <p className="text-center text-muted-foreground text-xs md:text-sm">
+          <p className="text-center text-emerald-100/70 text-xs md:text-sm">
             &copy; {currentYear} {settings.siteName}. {nav.copyrightSuffix}
           </p>
         )}

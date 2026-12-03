@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { getCategories } from "@/services/categories.service";
 import {
   sortCategoriesForDisplay,
@@ -11,7 +11,7 @@ import {
 import type { Category } from "@/types";
 import { uiLabel, useAppPagesUi } from "@/hooks/useAppPagesUi";
 
-const CategoryPill = ({ category }: { category: Category }) => {
+const CategoryTile = ({ category }: { category: Category }) => {
   const Icon = getCategoryIcon(category.name);
   const displayName = formatCategoryName(category.name);
   const imageUrl = resolveCategoryImageUrl(category);
@@ -21,36 +21,36 @@ const CategoryPill = ({ category }: { category: Category }) => {
   return (
     <Link
       to={`/category/${encodeURIComponent(category.slug)}`}
-      className="group flex flex-col items-center gap-2.5 shrink-0 w-24 sm:w-28"
+      className="group relative shrink-0 w-36 h-44 sm:w-44 sm:h-52 rounded-3xl overflow-hidden bg-[#0B1F1A] border border-border/60 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
     >
-      <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border border-border/80 group-hover:border-primary/50 overflow-hidden bg-muted/40 shadow-xs transition-all duration-300 group-hover:shadow-md group-hover:-translate-y-1">
-        {showImage ? (
-          <img
-            src={imageUrl!}
-            alt={displayName}
-            loading="lazy"
-            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-            onError={() => setImageFailed(true)}
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/15 to-primary/5">
-            <Icon className="w-8 h-8 sm:w-9 sm:h-9 text-primary/80" strokeWidth={1.6} />
-          </div>
-        )}
-        <div className="absolute inset-0 ring-1 ring-inset ring-black/5 group-hover:ring-primary/30 rounded-2xl transition-all" />
+      {showImage ? (
+        <img
+          src={imageUrl!}
+          alt={displayName}
+          loading="lazy"
+          className="absolute inset-0 w-full h-full object-cover opacity-85 transition-transform duration-500 group-hover:scale-110"
+          onError={() => setImageFailed(true)}
+        />
+      ) : (
+        <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#0B1F1A] via-[#12382E] to-emerald-800">
+          <Icon className="w-12 h-12 text-emerald-300/70" strokeWidth={1.4} />
+        </div>
+      )}
+      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+      <div className="absolute top-3 right-3 w-7 h-7 rounded-full bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center text-white opacity-80 group-hover:opacity-100 group-hover:bg-emerald-400 group-hover:text-[#071914] transition-all">
+        <ArrowUpRight className="w-3.5 h-3.5" />
       </div>
-      <span className="text-[11px] sm:text-xs font-semibold text-foreground text-center leading-snug line-clamp-2 group-hover:text-primary transition-colors">
-        {displayName}
-      </span>
+      <div className="absolute bottom-3.5 left-3.5 right-3.5">
+        <span className="block text-xs sm:text-sm font-bold text-white leading-snug line-clamp-2 drop-shadow-xs">
+          {displayName}
+        </span>
+      </div>
     </Link>
   );
 };
 
 const CategorySkeleton = () => (
-  <div className="flex flex-col items-center gap-2 shrink-0 w-20 sm:w-24 animate-pulse">
-    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-muted" />
-    <div className="h-3 bg-muted rounded w-14" />
-  </div>
+  <div className="shrink-0 w-36 h-44 sm:w-44 sm:h-52 rounded-3xl bg-muted animate-pulse" />
 );
 
 const Categories = () => {
@@ -100,63 +100,65 @@ const Categories = () => {
   const scroll = (dir: "left" | "right") => {
     const el = scrollRef.current;
     if (!el) return;
-    el.scrollBy({ left: dir === "left" ? -240 : 240, behavior: "smooth" });
+    el.scrollBy({ left: dir === "left" ? -320 : 320, behavior: "smooth" });
   };
 
   return (
-    <section className="py-6 sm:py-8 bg-card border-b border-border">
+    <section className="py-8 sm:py-10 bg-background">
       <div className="container-custom px-4 sm:px-6">
         {(sectionTitle || viewAllLink) && (
-        <div className="flex items-center justify-between mb-5 sm:mb-6">
-          {sectionTitle && (
-          <div className="flex items-center gap-2.5">
-            <span className="w-1 h-5 rounded-full bg-primary" />
-            <h2 className="text-base sm:text-lg font-bold text-foreground tracking-tight">
-              {sectionTitle}
-            </h2>
+          <div className="flex items-end justify-between mb-5 sm:mb-6">
+            {sectionTitle && (
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-400 mb-1">
+                  Keşfet
+                </p>
+                <h2 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight">
+                  {sectionTitle}
+                </h2>
+              </div>
+            )}
+            <div className="flex items-center gap-2">
+              {canScrollLeft && (
+                <button
+                  onClick={() => scroll("left")}
+                  className="hidden sm:flex w-9 h-9 items-center justify-center bg-card rounded-full border border-border hover:border-primary/40 shadow-xs transition-all"
+                  aria-label="Sola kaydır"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+              )}
+              {canScrollRight && (
+                <button
+                  onClick={() => scroll("right")}
+                  className="hidden sm:flex w-9 h-9 items-center justify-center bg-card rounded-full border border-border hover:border-primary/40 shadow-xs transition-all"
+                  aria-label="Sağa kaydır"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              )}
+              {viewAllLink && (
+                <Link
+                  to="/categories"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-[#0B1F1A] dark:text-white bg-card border border-border hover:border-primary/50 px-4 py-2 rounded-full transition-colors shadow-xs"
+                >
+                  {viewAllLink}
+                </Link>
+              )}
+            </div>
           </div>
-          )}
-          {viewAllLink && (
-          <Link
-            to="/categories"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/15 px-3 py-1.5 rounded-full transition-colors"
-          >
-            {viewAllLink}
-          </Link>
-          )}
-        </div>
         )}
 
-        <div className="relative">
-          {canScrollLeft && (
-            <button
-              onClick={() => scroll("left")}
-              className="absolute -left-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 flex items-center justify-center bg-card rounded-full shadow-md border border-border hover:bg-muted/50 transition-all"
-            >
-              <ChevronLeft className="w-4 h-4 text-muted-foreground" />
-            </button>
-          )}
-
-          {canScrollRight && (
-            <button
-              onClick={() => scroll("right")}
-              className="absolute -right-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 flex items-center justify-center bg-card rounded-full shadow-md border border-border hover:bg-muted/50 transition-all"
-            >
-              <ChevronRight className="w-4 h-4 text-muted-foreground" />
-            </button>
-          )}
-
-          <div
-            ref={scrollRef}
-            className="flex gap-4 sm:gap-5 overflow-x-auto pb-1"
-            style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
-          >
-            {isLoading
-              ? Array.from({ length: 10 }).map((_, i) => <CategorySkeleton key={i} />)
-              : categories.map((category) => (
-                  <CategoryPill key={category.id} category={category} />
-                ))}
-          </div>
+        <div
+          ref={scrollRef}
+          className="flex gap-3.5 sm:gap-4 overflow-x-auto pb-2"
+          style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+        >
+          {isLoading
+            ? Array.from({ length: 7 }).map((_, i) => <CategorySkeleton key={i} />)
+            : categories.map((category) => (
+                <CategoryTile key={category.id} category={category} />
+              ))}
         </div>
       </div>
     </section>
