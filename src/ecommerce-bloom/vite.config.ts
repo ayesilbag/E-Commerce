@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 
 /** Local backend — Admin ile aynı API (dotnet run WebServer) */
-const DEV_API_TARGET = "https://localhost:5001";
+const DEV_API_TARGET = process.env.VITE_DEV_PROXY_TARGET || "https://localhost:5001";
 
 export default defineConfig(() => ({
   server: {

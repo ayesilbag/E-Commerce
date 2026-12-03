@@ -111,7 +111,7 @@ const ProductRow = ({
         </div>
 
         {useBalancedGrid ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
+          <div className={`grid gap-3.5 sm:gap-5 ${products.length === 3 ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"}`}>
             {products.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}

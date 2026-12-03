@@ -98,10 +98,11 @@ export const cleanProductTitle = (raw: string | undefined): string => {
 };
 
 /** Kartlarda ham barkod / markdown kalıntılarını temizleyip kısa özet üretir */
-export const cleanProductSnippet = (raw: string | undefined, maxLen = 140): string => {
+export const cleanProductSnippet = (raw: string | undefined, maxLen = 120): string => {
   if (!raw) return '';
   let text = raw
     .replace(/\*+[_~\s]*\d{8,14}[_~\s]*\*+/g, ' ')
+    .replace(/\bbarkod\s*[:\-]?\s*/gi, ' ')
     .replace(/(^|\s)\d{8,14}(\s|$)/g, ' ')
     .replace(/[*_`#]+/g, ' ')
     .replace(/\s+/g, ' ')

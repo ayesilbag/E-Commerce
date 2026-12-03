@@ -130,11 +130,11 @@ const ProductCard = ({ product }: ProductCardProps) => {
           {cleanProductTitle(product.name)}
         </h3>
 
-        <p className="text-xs text-muted-foreground line-clamp-2 flex-1">
+        <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
           {cleanProductSnippet(product.description)}
         </p>
 
-        <div className="flex items-baseline mt-2">
+        <div className="flex items-baseline mt-auto pt-2.5">
           <span className="font-bold text-base text-foreground">₺{product.price.toFixed(2)}</span>
           {product.originalPrice && (
             <span className="ml-1 text-xs text-muted-foreground line-through">

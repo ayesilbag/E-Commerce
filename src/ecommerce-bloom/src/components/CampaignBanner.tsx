@@ -12,17 +12,25 @@ const CampaignBanner = () => {
   const primary = banners.find((b) => b.size === "large") ?? banners[0];
   const secondary = banners.filter((b) => b !== primary).filter((b) => b.size === "small");
 
+  const FALLBACK_GRADIENTS = [
+    "from-emerald-600 via-emerald-700 to-teal-800",
+    "from-slate-800 via-slate-900 to-emerald-950",
+    "from-teal-600 via-teal-700 to-emerald-900",
+  ];
+
   const renderBanner = (
     banner: (typeof banners)[number],
     className: string,
     titleClass: string,
-    linkClass: string
+    linkClass: string,
+    fallbackIndex = 0
   ) => {
     const imageUrl = banner.imageUrl ? getImageUrl(banner.imageUrl) : "";
-    const gradient = banner.gradientClass?.trim() || "from-primary to-primary/80";
+    const gradient = FALLBACK_GRADIENTS[fallbackIndex % FALLBACK_GRADIENTS.length];
 
     return (
       <Link
+        key={`${banner.title}-${fallbackIndex}`}
         to={banner.href || "/shop"}
         className={`group relative overflow-hidden rounded-3xl bg-gradient-to-br ${gradient} ${className} border border-white/15 shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300`}
       >
@@ -66,12 +74,13 @@ const CampaignBanner = () => {
           )}
           {secondary.length > 0 && (
             <div className="grid grid-rows-2 gap-3 sm:gap-4">
-              {secondary.slice(0, 2).map((banner) =>
+              {secondary.slice(0, 2).map((banner, idx) =>
                 renderBanner(
                   banner,
                   "min-h-[64px] sm:min-h-[72px] flex items-center px-5 sm:px-6 hover:shadow-lg",
                   "text-sm sm:text-base",
-                  "mt-0.5"
+                  "mt-0.5",
+                  idx + 1
                 )
               )}
             </div>
