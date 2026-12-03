@@ -33,18 +33,13 @@ const Footer = () => {
           <div className="lg:col-span-2">
             <Link to="/" className="flex items-center mb-3 md:mb-4 lg:mb-6">
               {logoUrl ? (
-                <>
+                <div className="inline-flex items-center rounded-xl bg-white/95 px-3 py-1.5 shadow-xs">
                   <img
                     src={logoUrl}
                     alt={settings.siteName}
-                    className="h-10 w-auto max-w-[160px] object-contain md:hidden brightness-0 invert"
+                    className="h-9 md:h-10 w-auto max-w-[160px] object-contain"
                   />
-                  <img
-                    src={logoUrl}
-                    alt={settings.siteName}
-                    className="hidden md:block h-12 lg:h-14 w-auto brightness-0 invert"
-                  />
-                </>
+                </div>
               ) : (
                 <span className="text-lg font-semibold">{settings.siteName}</span>
               )}
