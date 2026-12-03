@@ -2,7 +2,7 @@ import { useCart } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
-import { Minus, Plus, ShoppingBag, Trash2, X, LogIn } from "lucide-react";
+import { Minus, Plus, ShoppingBag, Trash2, Truck, X, LogIn } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -11,8 +11,9 @@ import {
   SheetFooter,
   SheetClose
 } from "@/components/ui/sheet";
-import { getImageUrl } from "@/lib/product-utils";
+import { cleanProductSnippet, cleanProductTitle, getImageUrl } from "@/lib/product-utils";
 import { uiLabel, useAppPagesUi } from "@/hooks/useAppPagesUi";
+import { useSiteSettings } from "@/contexts/SiteSettingsContext";
 
 interface CartSidebarProps {
   open: boolean;
@@ -28,6 +29,11 @@ const CartSidebar = ({ open, onClose }: CartSidebarProps) => {
   const closeLabel = uiLabel(global?.closeLabel);
 
   const titlePrefix = uiLabel(cart?.titlePrefix);
+  const settings = useSiteSettings();
+  const freeShippingLimit =
+    Number((settings as unknown as { freeShippingThreshold?: number })?.freeShippingThreshold) || 500;
+  const remainingForFreeShipping = Math.max(0, freeShippingLimit - cartTotal);
+  const freeShippingProgress = Math.min(100, Math.round((cartTotal / freeShippingLimit) * 100));
 
   return (
     <Sheet open={open} onOpenChange={onClose}>
@@ -64,30 +70,51 @@ const CartSidebar = ({ open, onClose }: CartSidebarProps) => {
           </div>
         ) : (
           <>
-            <div className="flex-1 overflow-y-auto py-4 xs:py-6 md:py-6">
+            <div className="mt-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 px-3.5 py-2.5">
+              <div className="flex items-center gap-2 text-xs font-semibold text-foreground mb-1.5">
+                <Truck className="w-4 h-4 text-emerald-600 shrink-0" />
+                {remainingForFreeShipping > 0 ? (
+                  <span>
+                    Ücretsiz kargo için <strong className="text-emerald-700 dark:text-emerald-400">₺{remainingForFreeShipping.toFixed(2)}</strong> daha ekleyin!
+                  </span>
+                ) : (
+                  <span className="text-emerald-700 dark:text-emerald-400 font-bold">
+                    Tebrikler! Ücretsiz kargo kazandınız.
+                  </span>
+                )}
+              </div>
+              <div className="w-full h-1.5 rounded-full bg-emerald-950/10 dark:bg-white/10 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-emerald-500 transition-all duration-300"
+                  style={{ width: `${freeShippingProgress}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto py-4 xs:py-5 md:py-5">
               <div className="space-y-3 xs:space-y-4 md:space-y-4">
                 {cartItems.map((item) => (
                   <div key={item.product?.id} className="flex gap-2 xs:gap-3 md:gap-4 border-b pb-3 xs:pb-4 md:pb-4">
-                    <div className="h-20 xs:h-24 md:h-24 w-20 xs:w-24 md:w-24 flex-shrink-0 rounded-md border overflow-hidden">
+                    <div className="h-20 xs:h-24 md:h-24 w-20 xs:w-24 md:w-24 flex-shrink-0 rounded-xl border bg-white p-1 overflow-hidden">
                       <img
                         src={getImageUrl(item.product?.image)}
-                        alt={item.product?.name || productFallback || ''}
-                        className="h-full w-full object-cover object-center"
+                        alt={cleanProductTitle(item.product?.name) || productFallback || ''}
+                        className="h-full w-full object-contain object-center"
                       />
                     </div>
                     <div className="flex flex-1 flex-col">
                       <div>
                         <div className="flex justify-between text-xs font-medium gap-1">
                           <h3>
-                            <Link to={`/product/${item.product?.id}`} onClick={onClose} className="hover:text-primary line-clamp-2">
-                              {item.product?.name || productFallback}
+                            <Link to={`/product/${item.product?.id}`} onClick={onClose} className="hover:text-primary line-clamp-2 font-semibold">
+                              {cleanProductTitle(item.product?.name) || productFallback}
                             </Link>
                           </h3>
-                          <p className="flex-shrink-0">₺{((item.product?.price ?? 0) * item.quantity).toFixed(2)}</p>
+                          <p className="flex-shrink-0 font-bold">₺{((item.product?.price ?? 0) * item.quantity).toFixed(2)}</p>
                         </div>
                         {item.product?.description && (
                         <p className="mt-0.5 xs:mt-1 md:mt-1 text-xs text-muted-foreground line-clamp-1">
-                          {item.product.description}
+                          {cleanProductSnippet(item.product.description, 70)}
                         </p>
                         )}
                       </div>

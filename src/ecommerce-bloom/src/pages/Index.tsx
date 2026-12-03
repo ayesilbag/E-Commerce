@@ -4,6 +4,7 @@ import TrustBar from "@/components/TrustBar";
 import Categories from "@/components/Categories";
 import ProductRow from "@/components/ProductRow";
 import CampaignBanner from "@/components/CampaignBanner";
+import HowItWorksSection from "@/components/HowItWorksSection";
 import NewsletterSection from "@/components/NewsletterSection";
 import Footer from "@/components/Footer";
 import { useSiteSettings } from "@/contexts/SiteSettingsContext";
@@ -37,6 +38,7 @@ const Index = () => {
 
         {productRows.length === 0 && banners.length > 0 && <CampaignBanner />}
 
+        <HowItWorksSection />
         <NewsletterSection />
       </main>
       <Footer />
