@@ -25,14 +25,11 @@ const CategoryCard = ({ category, variant = 'grid' }: CategoryCardProps) => {
   return (
     <Link
       to={`/category/${encodeURIComponent(category.slug)}`}
-      className={`group flex flex-col bg-card rounded-xl border border-border/80 overflow-hidden transition-all duration-200 hover:border-border hover:shadow-[0_8px_30px_rgb(0,0,0,0.06)] ${
-        isCompact ? 'min-h-[140px]' : 'min-h-[180px] sm:min-h-[200px]'
-      }`}
+      className="group flex flex-col bg-card rounded-2xl border border-border/80 overflow-hidden transition-all duration-200 hover:border-primary/40 hover:shadow-md hover:-translate-y-0.5 p-2 gap-2"
     >
-      {/* Kategori görseli alanı — admin panelden image yüklendiğinde burada gösterilir */}
       <div
-        className={`relative w-full overflow-hidden bg-muted ${
-          isCompact ? 'h-24' : 'h-28 sm:h-32'
+        className={`relative w-full aspect-square overflow-hidden rounded-xl bg-white border border-border/40 ${
+          isCompact ? '' : ''
         }`}
       >
         {showImage ? (
@@ -41,29 +38,26 @@ const CategoryCard = ({ category, variant = 'grid' }: CategoryCardProps) => {
             alt={displayName}
             loading="lazy"
             decoding="async"
-            className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            className="w-full h-full object-contain transition-transform duration-300 ease-out group-hover:scale-105"
             onError={() => setImageFailed(true)}
           />
         ) : (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-muted/50 text-muted-foreground/50">
-            <ImageIcon className="w-5 h-5" strokeWidth={1.5} />
-            <Icon className="w-4 h-4 opacity-60" strokeWidth={1.75} />
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-primary/[0.06] text-primary/60">
+            <Icon className="w-6 h-6" strokeWidth={1.6} />
           </div>
         )}
-
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/10 via-transparent to-transparent opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
       </div>
 
-      <div className="flex flex-1 flex-col justify-between p-3.5 sm:p-4">
-        <h3 className="font-medium text-xs text-foreground leading-snug line-clamp-2 tracking-tight">
+      <div className="flex flex-1 flex-col justify-between px-1.5 pb-1">
+        <h3 className="font-bold text-xs text-foreground group-hover:text-primary leading-snug line-clamp-2 tracking-tight transition-colors">
           {displayName}
         </h3>
-        <div className="flex items-center justify-between mt-2.5 pt-2.5 border-t border-border">
-          <span className="text-xs text-muted-foreground">
+        <div className="flex items-center justify-between mt-2 pt-2 border-t border-border/70">
+          <span className="text-[11px] text-muted-foreground">
             {getCategoryProductLabel(category.productCount)}
           </span>
           <ChevronRight
-            className="w-4 h-4 text-muted-foreground/50 transition-all duration-200 group-hover:text-primary group-hover:translate-x-0.5"
+            className="w-3.5 h-3.5 text-muted-foreground/50 transition-all duration-200 group-hover:text-primary group-hover:translate-x-0.5"
             strokeWidth={1.75}
           />
         </div>

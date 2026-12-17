@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { getCategories } from "@/services/categories.service";
 import {
   sortCategoriesForDisplay,
@@ -11,7 +10,7 @@ import {
 import type { Category } from "@/types";
 import { uiLabel, useAppPagesUi } from "@/hooks/useAppPagesUi";
 
-const CategoryPill = ({ category }: { category: Category }) => {
+const CategoryTile = ({ category }: { category: Category; index?: number }) => {
   const Icon = getCategoryIcon(category.name);
   const displayName = formatCategoryName(category.name);
   const imageUrl = resolveCategoryImageUrl(category);
@@ -21,25 +20,25 @@ const CategoryPill = ({ category }: { category: Category }) => {
   return (
     <Link
       to={`/category/${encodeURIComponent(category.slug)}`}
-      className="group flex flex-col items-center gap-2 shrink-0 w-20 sm:w-24"
+      className="group rounded-2xl bg-card border border-border/80 hover:border-primary/40 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 p-2 flex flex-col gap-2"
     >
-      <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-full border-2 border-border group-hover:border-primary/50 overflow-hidden bg-muted/50 transition-all duration-200 group-hover:shadow-md">
+      <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-muted/40">
         {showImage ? (
           <img
             src={imageUrl!}
             alt={displayName}
             loading="lazy"
-            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+            className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-110"
             onError={() => setImageFailed(true)}
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-primary/10">
-            <Icon className="w-7 h-7 sm:w-8 sm:h-8 text-primary/70" strokeWidth={1.5} />
+          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
+            <Icon className="w-7 h-7 text-primary/70" strokeWidth={1.6} />
           </div>
         )}
-        <div className="absolute inset-0 bg-primary/10 opacity-0 group-hover:opacity-100 transition-opacity duration-200 rounded-full" />
       </div>
-      <span className="text-[10px] sm:text-xs font-medium text-foreground text-center leading-tight line-clamp-2 group-hover:text-primary/80 transition-colors">
+
+      <span className="text-[11px] sm:text-xs font-bold text-center text-foreground group-hover:text-primary leading-tight line-clamp-2 px-0.5 pb-0.5 transition-colors">
         {displayName}
       </span>
     </Link>
@@ -47,18 +46,12 @@ const CategoryPill = ({ category }: { category: Category }) => {
 };
 
 const CategorySkeleton = () => (
-  <div className="flex flex-col items-center gap-2 shrink-0 w-20 sm:w-24 animate-pulse">
-    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-muted" />
-    <div className="h-3 bg-muted rounded w-14" />
-  </div>
+  <div className="aspect-[4/5] rounded-2xl bg-muted animate-pulse" />
 );
 
 const Categories = () => {
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(false);
   const categoryUi = useAppPagesUi()?.category;
   const sectionTitle = uiLabel(categoryUi?.sectionTitle);
   const viewAllLink = uiLabel(categoryUi?.viewAllLink);
@@ -78,82 +71,38 @@ const Categories = () => {
     fetchCategories();
   }, []);
 
-  const checkScroll = () => {
-    const el = scrollRef.current;
-    if (!el) return;
-    setCanScrollLeft(el.scrollLeft > 0);
-    setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 4);
-  };
-
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    checkScroll();
-    el.addEventListener("scroll", checkScroll, { passive: true });
-    window.addEventListener("resize", checkScroll);
-    return () => {
-      el.removeEventListener("scroll", checkScroll);
-      window.removeEventListener("resize", checkScroll);
-    };
-  }, [categories]);
-
-  const scroll = (dir: "left" | "right") => {
-    const el = scrollRef.current;
-    if (!el) return;
-    el.scrollBy({ left: dir === "left" ? -240 : 240, behavior: "smooth" });
-  };
-
   return (
-    <section className="py-6 sm:py-8 bg-card border-b border-border">
+    <section className="pt-5 pb-6 sm:pt-6 sm:pb-8 bg-background">
       <div className="container-custom px-4 sm:px-6">
         {(sectionTitle || viewAllLink) && (
-        <div className="flex items-center justify-between mb-4 sm:mb-5">
-          {sectionTitle && (
-          <h2 className="text-sm sm:text-base font-semibold text-foreground uppercase tracking-wide">
-            {sectionTitle}
-          </h2>
-          )}
-          {viewAllLink && (
-          <Link
-            to="/categories"
-            className="text-xs font-medium text-primary hover:text-primary/80 hover:underline transition-colors"
-          >
-            {viewAllLink}
-          </Link>
-          )}
-        </div>
+          <div className="flex items-end justify-between mb-4 sm:mb-5">
+            {sectionTitle && (
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary mb-0.5">
+                  Keşfet
+                </p>
+                <h2 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight">
+                  {sectionTitle}
+                </h2>
+              </div>
+            )}
+            {viewAllLink && (
+              <Link
+                to="/categories"
+                className="inline-flex items-center gap-1 text-xs font-bold text-foreground bg-card border border-border hover:border-primary/50 px-4 py-2 rounded-full transition-colors shadow-xs"
+              >
+                {viewAllLink}
+              </Link>
+            )}
+          </div>
         )}
 
-        <div className="relative">
-          {canScrollLeft && (
-            <button
-              onClick={() => scroll("left")}
-              className="absolute -left-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 flex items-center justify-center bg-card rounded-full shadow-md border border-border hover:bg-muted/50 transition-all"
-            >
-              <ChevronLeft className="w-4 h-4 text-muted-foreground" />
-            </button>
-          )}
-
-          {canScrollRight && (
-            <button
-              onClick={() => scroll("right")}
-              className="absolute -right-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 flex items-center justify-center bg-card rounded-full shadow-md border border-border hover:bg-muted/50 transition-all"
-            >
-              <ChevronRight className="w-4 h-4 text-muted-foreground" />
-            </button>
-          )}
-
-          <div
-            ref={scrollRef}
-            className="flex gap-4 sm:gap-5 overflow-x-auto pb-1"
-            style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
-          >
-            {isLoading
-              ? Array.from({ length: 10 }).map((_, i) => <CategorySkeleton key={i} />)
-              : categories.map((category) => (
-                  <CategoryPill key={category.id} category={category} />
-                ))}
-          </div>
+        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-9 gap-2.5 sm:gap-3">
+          {isLoading
+            ? Array.from({ length: 9 }).map((_, i) => <CategorySkeleton key={i} />)
+            : categories.map((category, index) => (
+                <CategoryTile key={category.id} category={category} index={index} />
+              ))}
         </div>
       </div>
     </section>

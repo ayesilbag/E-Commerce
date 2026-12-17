@@ -96,11 +96,11 @@ const Register = () => {
       <Navbar />
       <main className="flex-1 flex items-center justify-center px-2 xs:px-4 sm:px-4 md:px-6 py-4 xs:py-6 sm:py-8 md:py-12">
         <div className="w-full max-w-md">
-          <div className="bg-muted rounded-lg xs:rounded-lg sm:rounded-xl md:rounded-2xl p-4 xs:p-6 md:p-8 shadow-sm border border-border">
+          <div className="bg-card rounded-3xl p-6 sm:p-8 shadow-xl border border-border/80">
             {(uiLabel(auth?.registerTitle) || uiLabel(auth?.registerSubtitle)) && (
-              <div className="text-center mb-4 xs:mb-6 md:mb-8">
+              <div className="text-center mb-6 sm:mb-8">
                 {uiLabel(auth?.registerTitle) && (
-                  <h1 className="text-base font-semibold text-foreground mb-1">{auth!.registerTitle}</h1>
+                  <h1 className="text-2xl font-extrabold tracking-tight text-foreground mb-1.5">{auth!.registerTitle}</h1>
                 )}
                 {uiLabel(auth?.registerSubtitle) && (
                   <p className="text-xs text-muted-foreground">{auth!.registerSubtitle}</p>

@@ -1,5 +1,5 @@
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -8,67 +8,67 @@
 @layer base {
   :root {
     --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --foreground: 222 47% 11%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 222 47% 11%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover-foreground: 222 47% 11%;
 
-    --primary: 250 84% 74%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 216 79% 28%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 250 30% 54%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 214 32% 96%;
+    --secondary-foreground: 222 47% 11%;
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted: 210 20% 96%;
+    --muted-foreground: 215 16% 44%;
 
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --accent: 214 95% 95%;
+    --accent-foreground: 216 79% 28%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 355 78% 56%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 250 84% 74%;
+    --border: 214 20% 90%;
+    --input: 214 20% 88%;
+    --ring: 216 79% 28%;
 
-    --radius: 0.5rem;
-    --theme-gradient: linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%);
+    --radius: 0.75rem;
+    --theme-gradient: linear-gradient(135deg, #0F3D82 0%, #1D5BB8 100%);
   }
 
   .dark {
     color-scheme: dark;
 
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
+    --background: 240 10% 6%;
+    --foreground: 40 18% 96%;
 
-    --card: 222.2 47% 11%;
-    --card-foreground: 210 40% 98%;
+    --card: 240 8% 10%;
+    --card-foreground: 40 18% 96%;
 
-    --popover: 222.2 47% 11%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 240 8% 10%;
+    --popover-foreground: 40 18% 96%;
 
-    --primary: 250 84% 74%;
-    --primary-foreground: 222.2 47.4% 11.2%;
+    --primary: 239 84% 74%;
+    --primary-foreground: 240 10% 8%;
 
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 240 6% 16%;
+    --secondary-foreground: 40 18% 96%;
 
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
+    --muted: 240 6% 15%;
+    --muted-foreground: 240 5% 65%;
 
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
+    --accent: 243 30% 20%;
+    --accent-foreground: 239 84% 80%;
 
-    --destructive: 0 62.8% 30.6%;
+    --destructive: 0 62.8% 45%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 250 84% 74%;
+    --border: 240 6% 18%;
+    --input: 240 6% 18%;
+    --ring: 239 84% 74%;
   }
 }
 
@@ -82,16 +82,17 @@
   }
 
   body {
-    @apply bg-background text-foreground font-[Inter] text-base leading-relaxed;
+    @apply bg-background text-foreground font-[Inter] text-base leading-relaxed antialiased selection:bg-primary/20 selection:text-foreground;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    @apply font-semibold;
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    @apply font-bold tracking-tight;
   }
 }
 
 .btn-gradient {
-  @apply bg-primary text-primary-foreground hover:opacity-90 transition-all duration-300;
+  @apply bg-primary text-primary-foreground shadow-sm hover:shadow-md hover:opacity-95 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200;
 }
 
 .purple-gradient {

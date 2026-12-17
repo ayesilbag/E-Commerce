@@ -12,6 +12,7 @@ import {
   SheetClose
 } from "@/components/ui/sheet";
 import { uiLabel, useAppPagesUi } from "@/hooks/useAppPagesUi";
+import { cleanProductTitle, getImageUrl } from "@/lib/product-utils";
 
 interface WishlistSidebarProps {
   open: boolean;
@@ -35,9 +36,9 @@ const WishlistSidebar = ({ open, onClose }: WishlistSidebarProps) => {
     <Sheet open={open} onOpenChange={onClose}>
       <SheetContent className="w-full max-w-sm sm:max-w-md flex flex-col p-3 xs:p-4 md:p-6">
         {titlePrefix && (
-        <SheetHeader className="space-y-0.5 pr-6">
-          <SheetTitle className="flex items-center gap-2 text-sm">
-            <Heart className="h-4 xs:h-5 md:h-5 w-4 xs:w-5 md:w-5 fill-red-500 text-red-500" />
+        <SheetHeader className="space-y-0.5 pr-6 pb-3 border-b border-border/70">
+          <SheetTitle className="flex items-center gap-2 text-base font-extrabold tracking-tight">
+            <Heart className="h-5 w-5 fill-rose-500 text-rose-500" />
             {titlePrefix} ({wishlistCount})
           </SheetTitle>
         </SheetHeader>
@@ -70,22 +71,22 @@ const WishlistSidebar = ({ open, onClose }: WishlistSidebarProps) => {
               <div className="space-y-3 xs:space-y-4 md:space-y-4">
                 {wishlistItems.map((item) => (
                   <div key={item.id} className="flex gap-2 xs:gap-3 md:gap-4 border-b pb-3 xs:pb-4 md:pb-4">
-                    <div className="h-20 xs:h-24 md:h-24 w-20 xs:w-24 md:w-24 flex-shrink-0 rounded-md border overflow-hidden">
+                    <div className="h-20 xs:h-24 md:h-24 w-20 xs:w-24 md:w-24 flex-shrink-0 rounded-xl border bg-white p-1 overflow-hidden">
                       <img
-                        src={item.image}
-                        alt={item.name || productFallback || ''}
-                        className="h-full w-full object-cover object-center"
+                        src={getImageUrl(item.image)}
+                        alt={cleanProductTitle(item.name) || productFallback || ''}
+                        className="h-full w-full object-contain object-center"
                       />
                     </div>
                     <div className="flex flex-1 flex-col">
                       <div>
                         <div className="flex justify-between text-xs font-medium gap-1">
                           <h3>
-                            <Link to={`/product/${item.id}`} onClick={onClose} className="hover:text-primary line-clamp-2">
-                              {item.name || productFallback}
+                            <Link to={`/product/${item.id}`} onClick={onClose} className="hover:text-primary line-clamp-2 font-semibold">
+                              {cleanProductTitle(item.name) || productFallback}
                             </Link>
                           </h3>
-                          <p className="flex-shrink-0">₺{item.price.toFixed(2)}</p>
+                          <p className="flex-shrink-0 font-bold">₺{item.price.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                         </div>
                         {item.description && (
                         <p className="mt-0.5 xs:mt-1 md:mt-1 text-xs text-muted-foreground line-clamp-1">

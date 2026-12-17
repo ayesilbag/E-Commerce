@@ -69,3 +69,90 @@ export const getCategoryImageUrl = (image: string | undefined): string => {
   if (!image) return '/placeholder.svg';
   return getImageUrl(image);
 };
+
+const PRODUCT_UPPER_UNITS = new Set(['ML', 'LT', 'GR', 'KG', 'CM', 'MM', 'GB', 'TB', 'MB', 'LED', 'USB', 'HD', '4K', 'TV', 'PC', 'SPF']);
+
+/** Pazar yerinden gelen tekrarlı / TAM BÜYÜK ürün başlıklarını okunaklı hale getirir */
+export const cleanProductTitle = (raw: string | undefined): string => {
+  if (!raw) return '';
+  let text = raw.replace(/\s+/g, ' ').trim();
+  // Ardışık tekrar eden kelimeleri tekilleştir (örn. "KOLONYA KOLONYA" -> "KOLONYA")
+  text = text.replace(/\b([^\s]+)(\s+\1)+\b/gi, '$1');
+
+  const letters = text.replace(/[^A-Za-zÇĞİÖŞÜçğıöşü]/g, '');
+  const upperLetters = letters.replace(/[^A-ZÇĞİÖŞÜ]/g, '');
+  const isMostlyUpper = letters.length > 6 && upperLetters.length / letters.length > 0.75;
+
+  if (!isMostlyUpper) return text;
+
+  return text
+    .toLocaleLowerCase('tr-TR')
+    .split(' ')
+    .map((word) => {
+      const upper = word.toLocaleUpperCase('tr-TR');
+      if (PRODUCT_UPPER_UNITS.has(upper)) return upper;
+      if (word.length <= 2 && /^(ve|de|da|bu|şu)$/i.test(word)) return word;
+      return word.charAt(0).toLocaleUpperCase('tr-TR') + word.slice(1);
+    })
+    .join(' ');
+};
+
+/** 7 gün aynı saat ise "Pazartesi – Pazar: 08:00 – 21:00" şeklinde düzgün özetler */
+export const summarizeWorkingHours = (hours: string[]): string[] => {
+  if (!hours || hours.length < 5) return hours ?? [];
+  const timeParts = hours.map((line) => {
+    const m = line.match(/(\d{1,2})[:.](\d{2})\s*[-–]\s*(\d{1,2})[:.](\d{2})/);
+    if (!m) return null;
+    const start = `${m[1].padStart(2, '0')}:${m[2]}`;
+    const end = `${m[3].padStart(2, '0')}:${m[4]}`;
+    return `${start} – ${end}`;
+  });
+  if (timeParts.every((t) => t && t === timeParts[0])) {
+    return [`Pazartesi – Pazar: ${timeParts[0]}`];
+  }
+  return hours;
+};
+
+/** Kartlarda ham barkod / markdown kalıntılarını ve başlık tekrarını temizleyip kısa özet üretir */
+export const cleanProductSnippet = (
+  raw: string | undefined,
+  maxLen = 120,
+  titleToAvoid?: string
+): string => {
+  if (!raw) return '';
+  let text = raw
+    .replace(/\*+[_~\s]*\d{8,14}[_~\s]*\*+/g, ' ')
+    .replace(/\bbarkod\s*[:\-]?\s*/gi, ' ')
+    .replace(/(^|\s)\d{8,14}(\s|$)/g, ' ')
+    .replace(/[*_`#]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!text) return '';
+
+  // Açıklama ürün başlığını tekrar ediyorsa kartta kalabalık yapmamak için gizle
+  if (titleToAvoid) {
+    const norm = (s: string) =>
+      s
+        .toLocaleLowerCase('tr-TR')
+        .replace(/[^a-z0-9çğıöşü\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    const nText = norm(text);
+    const nTitle = norm(titleToAvoid);
+    if (nText === nTitle || nText.includes(nTitle) || nTitle.includes(nText)) {
+      return '';
+    }
+    const titleWords = new Set(nTitle.split(' ').filter((w) => w.length > 2));
+    const textWords = nText.split(' ').filter((w) => w.length > 2);
+    if (textWords.length > 0 && titleWords.size > 0) {
+      const overlap = textWords.filter((w) => titleWords.has(w)).length / textWords.length;
+      if (overlap >= 0.65) return '';
+    }
+  }
+
+  if (text.length > maxLen) {
+    text = text.slice(0, maxLen).replace(/\s+\S*$/, '') + '…';
+  }
+  return text;
+};

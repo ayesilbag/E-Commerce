@@ -6,17 +6,25 @@ import { useSiteSettings } from "@/contexts/SiteSettingsContext";
 import { applyDynamicPageSeo } from "@/lib/apply-page-seo";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import ProductCard from "@/components/ProductCard";
+import ProductCard from "@/components/ProductCard";
+import ImageLightbox from "@/components/ImageLightbox";
+import RecentlyViewedSection from "@/components/RecentlyViewedSection";
+import { ProductDetailSkeleton } from "@/components/PageSkeletons";
+import { recordRecentlyViewed } from "@/lib/recently-viewed";
 import { useCart } from "@/contexts/CartContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { getProduct, getProductReviews, getProducts } from "@/services/products.service";
-import { getImageUrl } from "@/lib/product-utils";
+import { cleanProductTitle, getImageUrl } from "@/lib/product-utils";
+import { formatCategoryName, toSeoSlug } from "@/lib/category-utils";
 import type { Product, Review } from "@/types";
 import { uiLabel, useAppPagesUi } from "@/hooks/useAppPagesUi";
 import {
   Check,
   ChevronRight,
-  Heart,
+  Heart,  MessageCircle,
+  ShieldCheck,
+  RotateCcw,
+
   Minus,
   Plus,
   Share2,
@@ -25,7 +33,9 @@ import {
   Truck,
   Package,
   CreditCard,
-  Shield
+  Shield,
+  ZoomIn,
+  Maximize2
 } from "lucide-react";
 import {
   Tabs,
@@ -47,7 +57,20 @@ const ProductDetail = () => {
   const [error, setError] = useState<string | null>(null);
 
   const [quantity, setQuantity] = useState(1);
-  const [selectedImage, setSelectedImage] = useState(0);
+  const ZOOM_LEVELS = [1.5, 2.25, 3.2] as const;
+  const [selectedImage, setSelectedImage] = useState(0);
+  const [isImageZoomed, setIsImageZoomed] = useState(false);
+  const [zoomLevelIndex, setZoomLevelIndex] = useState(0);
+  const [zoomOrigin, setZoomOrigin] = useState({ x: 50, y: 50 });
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+  const [showStickyBar, setShowStickyBar] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setShowStickyBar(window.scrollY > 520);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  const currentZoomScale = isImageZoomed ? ZOOM_LEVELS[zoomLevelIndex] : 1;
   const [isFavorite, setIsFavorite] = useState(false);
   const [selectedSize, setSelectedSize] = useState<string>("");
   const [selectedColor, setSelectedColor] = useState<string>("");
@@ -78,7 +101,8 @@ const ProductDetail = () => {
         if (productData && !productData.images?.length && productData.image) {
           productData.images = [productData.image];
         }
-        setProduct(productData);
+        setProduct(productData);
+        recordRecentlyViewed(productData);
 
         if (productData.variants?.length) {
           const firstVariant = productData.variants[0];
@@ -167,7 +191,9 @@ const ProductDetail = () => {
         <Navbar />
         <main className="flex-1 flex items-center justify-center py-16">
           <div className="text-center">
-            <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary mb-4" />
+            <div className="w-screen max-w-full text-left">
+              <ProductDetailSkeleton />
+            </div>
             {loadingLabel && (
               <p className="text-muted-foreground">{loadingLabel}</p>
             )}
@@ -288,9 +314,9 @@ const ProductDetail = () => {
                     <ChevronRight size={12} className="xs:size-[14px] md:size-[16px] text-muted-foreground/50 flex-shrink-0" />
                   </>
                 )}
-                <Link to={`/category/${product.category.toLowerCase()}`} className="text-muted-foreground hover:text-primary transition-colors whitespace-nowrap">{product.category}</Link>
+                <Link to={`/category/${toSeoSlug(product.category)}`} className="text-muted-foreground hover:text-primary transition-colors whitespace-nowrap">{formatCategoryName(product.category)}</Link>
                 <ChevronRight size={12} className="xs:size-[14px] md:size-[16px] text-muted-foreground/50 flex-shrink-0" />
-                <span className="text-muted-foreground font-medium line-clamp-1">{product.name}</span>
+                <span className="text-muted-foreground font-medium line-clamp-1">{cleanProductTitle(product.name)}</span>
               </div>
             </div>
           </div>
@@ -298,19 +324,83 @@ const ProductDetail = () => {
 
         <section className="py-4 xs:py-6 sm:py-8 md:py-12">
           <div className="container-custom px-2 xs:px-4 sm:px-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 xs:gap-6 sm:gap-6 md:gap-10">
-              <div className="md:col-span-1 space-y-2 xs:space-y-3 sm:space-y-3 md:space-y-4">
-                <div className="aspect-square overflow-hidden rounded-lg xs:rounded-lg sm:rounded-xl md:rounded-xl border border-border bg-muted/50 relative">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 items-start">
+              <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-3 sm:space-y-4">
+                <div
+                  className={`aspect-square overflow-hidden rounded-lg xs:rounded-lg sm:rounded-xl md:rounded-xl border border-border bg-muted/50 relative select-none ${
+                    isImageZoomed && zoomLevelIndex === ZOOM_LEVELS.length - 1
+                      ? "cursor-zoom-out"
+                      : "cursor-zoom-in"
+                  }`}
+                  onMouseEnter={() => setIsImageZoomed(true)}
+                  onMouseLeave={() => {
+                    setIsImageZoomed(false);
+                    setZoomLevelIndex(0);
+                    setZoomOrigin({ x: 50, y: 50 });
+                  }}
+                  onMouseMove={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const x = ((e.clientX - rect.left) / rect.width) * 100;
+                    const y = ((e.clientY - rect.top) / rect.height) * 100;
+                    setZoomOrigin({ x, y });
+                  }}
+                  onClick={() => {
+                    setIsImageZoomed(true);
+                    setZoomLevelIndex((prev) => (prev + 1) % ZOOM_LEVELS.length);
+                  }}
+                >
                   <img
                     src={getImageUrl(product.images[selectedImage])}
                     alt={product.name}
-                    className="w-full h-full object-cover"
+                    style={{
+                      transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
+                      transform: `scale(${currentZoomScale})`,
+                    }}
+                    className="w-full h-full object-contain bg-white p-3 transition-transform duration-300 ease-out"
                   />
                   {badgeLabel && (
                     <div className="absolute top-2 xs:top-2 sm:top-3 md:top-4 left-2 xs:left-2 sm:left-3 md:left-4 bg-red-500 text-white px-1.5 xs:px-2 sm:px-2 md:px-3 py-0.5 md:py-1 rounded-full text-xs font-medium">
                       {badgeLabel}
                     </div>
                   )}
+                  <div
+                    className="absolute bottom-2.5 left-2.5 z-10 flex items-center gap-1 rounded-full bg-background/85 backdrop-blur-md border border-border/80 px-2 py-1 shadow-sm"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <ZoomIn className="w-3.5 h-3.5 text-muted-foreground mr-0.5" />
+                    {ZOOM_LEVELS.map((level, idx) => {
+                      const active = isImageZoomed && zoomLevelIndex === idx;
+                      return (
+                        <button
+                          key={level}
+                          type="button"
+                          onClick={() => {
+                            setIsImageZoomed(true);
+                            setZoomLevelIndex(idx);
+                          }}
+                          className={`px-1.5 py-0.5 rounded-full text-[11px] font-semibold transition-colors ${
+                            active
+                              ? "bg-primary text-primary-foreground"
+                              : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                          }`}
+                        >
+                          {idx + 1}x
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setIsLightboxOpen(true);
+                    }}
+                    aria-label="Tam ekran galeri"
+                    title="Tam ekran görüntüle"
+                    className="absolute bottom-2.5 right-2.5 z-10 w-8 h-8 rounded-full bg-background/85 backdrop-blur-md border border-border/80 text-foreground hover:bg-primary hover:text-primary-foreground hover:border-primary flex items-center justify-center shadow-sm transition-colors"
+                  >
+                    <Maximize2 className="w-3.5 h-3.5" />
+                  </button>
                   <div className="absolute top-2 xs:top-2 sm:top-3 md:top-4 right-2 xs:right-2 sm:right-3 md:right-4 bg-card rounded-full p-1 xs:p-1 sm:p-1.5 md:p-2 shadow-md">
                     <Package className="w-2.5 h-2.5 xs:w-3 xs:h-3 md:w-4 md:h-4 text-green-600" />
                   </div>
@@ -323,26 +413,29 @@ const ProductDetail = () => {
                       className={`aspect-square cursor-pointer border rounded-md overflow-hidden transition-all text-xs xs:text-sm ${
                         selectedImage === index ? 'ring-2 ring-primary' : 'opacity-70 hover:opacity-100'
                       }`}
-                      onClick={() => setSelectedImage(index)}
+                      onClick={() => {
+                        setSelectedImage(index);
+                        setZoomLevelIndex(0);
+                      }}
                     >
                       <img
                         src={getImageUrl(image)}
                         alt={product.name}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-cover transition-transform duration-300 ease-out hover:scale-110"
                       />
                     </button>
                   ))}
                 </div>
               </div>
 
-              <div className="md:col-span-2">
+              <div className="lg:col-span-7">
                 <div className="mb-2 xs:mb-3 sm:mb-4 md:mb-4">
-                  <span className="inline-block px-1.5 xs:px-2 sm:px-2 md:px-3 py-0.5 xs:py-0.5 md:py-1 bg-primary/15 text-primary text-xs font-medium rounded">
+                  <span className="inline-flex items-center px-3 py-1 bg-primary/12 text-primary text-xs font-bold rounded-full tracking-wide">
                     {product.category}
                   </span>
                 </div>
 
-                <h1 className="text-sm md:text-base font-semibold text-foreground mb-2 xs:mb-3 sm:mb-4 md:mb-4">
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight leading-tight mb-3 sm:mb-4">
                   {product.name}
                 </h1>
 
@@ -369,14 +462,14 @@ const ProductDetail = () => {
 
                 <div className="mb-3 xs:mb-4 sm:mb-6 md:mb-6">
                   <div className="flex items-baseline gap-1 xs:gap-2 md:gap-3 flex-wrap">
-                    <span className="text-sm font-semibold text-foreground">₺{product.price.toFixed(0)}</span>
+                    <span className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">₺{product.price.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                     {product.originalPrice && (
                       <>
                         <span className="text-xs text-muted-foreground line-through">
                           ₺{product.originalPrice.toFixed(0)}
                         </span>
                         {discountBadge && (
-                          <span className="bg-red-100 text-red-700 text-xs px-1.5 py-0.5 xs:px-2 md:px-2 md:py-1 rounded font-medium">
+                          <span className="bg-[#E63946] text-white text-xs px-2.5 py-1 rounded-full font-bold">
                             {discountPercent}% {discountBadge}
                           </span>
                         )}
@@ -461,7 +554,7 @@ const ProductDetail = () => {
                 <div className="flex flex-col xs:flex-col sm:flex-row gap-1.5 xs:gap-2 sm:gap-2 md:gap-3 mb-4 xs:mb-4 sm:mb-6 md:mb-6">
                   {addToCartButton && (
                     <Button
-                      className="btn-gradient flex-1 gap-1 xs:gap-2 md:gap-2 h-9 text-xs"
+                      className="bg-primary hover:opacity-90 text-primary-foreground rounded-full flex-1 gap-2 h-12 text-sm font-bold shadow-md hover:shadow-lg transition-all"
                       onClick={handleAddToCart}
                     >
                       <ShoppingBag size={14} className="xs:size-[16px] md:size-[20px]" />
@@ -471,7 +564,7 @@ const ProductDetail = () => {
                   {(isFavorite ? removeFromWishlistButton : addToWishlistButton) && (
                     <Button
                       variant="outline"
-                      className={`h-9 gap-1 xs:gap-1.5 md:gap-2 border-primary/40 hover:bg-primary/10 text-xs whitespace-nowrap ${isFavorite ? "border-red-500 text-red-500 hover:text-red-600" : ""}`}
+                      className={`h-12 px-5 rounded-full gap-2 border-border hover:border-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-sm font-semibold whitespace-nowrap transition-all ${isFavorite ? "border-rose-500 text-rose-500 hover:text-rose-600" : ""}`}
                       onClick={handleAddToWishlist}
                     >
                       <Heart size={14} className={`xs:size-[16px] md:size-[20px] ${isFavorite ? "fill-red-500 text-red-500" : ""}`} />
@@ -483,14 +576,42 @@ const ProductDetail = () => {
                   {shareButtonTitle && (
                     <Button
                       variant="outline"
-                      className="h-9 border-primary/40 hover:bg-primary/10 text-xs"
+                      className="h-12 w-12 rounded-full border-border hover:border-primary/50 hover:bg-primary/10"
                       onClick={handleShare}
                       title={shareButtonTitle}
                     >
                       <Share2 size={14} className="xs:size-[16px] md:size-[20px]" />
                     </Button>
                   )}
-                </div>
+                </div>
+                <div className="rounded-2xl bg-muted/60 border border-border/80 p-3.5 mb-5 space-y-3">
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="flex flex-col items-center gap-1">
+                      <ShieldCheck size={16} className="text-emerald-600" />
+                      <span className="text-[11px] font-semibold text-foreground leading-tight">3D Secure &amp; iyzico</span>
+                    </div>
+                    <div className="flex flex-col items-center gap-1">
+                      <Truck size={16} className="text-emerald-600" />
+                      <span className="text-[11px] font-semibold text-foreground leading-tight">Hızlı Kargo</span>
+                    </div>
+                    <div className="flex flex-col items-center gap-1">
+                      <RotateCcw size={16} className="text-emerald-600" />
+                      <span className="text-[11px] font-semibold text-foreground leading-tight">14 Gün İade</span>
+                    </div>
+                  </div>
+                  {settings.phones?.[0] && (
+                    <a
+                      href={`https://wa.me/${settings.phones[0].replace(/\D/g, "").replace(/^0/, "90")}?text=${encodeURIComponent(`Merhaba, "${cleanProductTitle(product.name)}" (₺${product.price.toFixed(2)}) ürünü hakkında bilgi almak istiyorum.`)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-center gap-2 w-full rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-bold py-2.5 px-4 transition-colors shadow-xs"
+                    >
+                      <MessageCircle size={15} />
+                      <span>WhatsApp’tan Bu Ürünü Sor</span>
+                    </a>
+                  )}
+                </div>
+
 
                 <div className="space-y-1.5 xs:space-y-2 sm:space-y-2 md:space-y-3 mb-4 xs:mb-4 sm:mb-6 md:mb-6">
                   {(effectiveStock > 0 ? inStockTitle : outOfStockStatusTitle) && (
@@ -745,6 +866,49 @@ const ProductDetail = () => {
           </section>
         )}
       </main>
+      <RecentlyViewedSection excludeProductId={product.id} />
+      {showStickyBar && addToCartButton && (
+        <div className="fixed bottom-16 md:bottom-4 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-1.5rem)] max-w-2xl animate-fade-in">
+          <div className="rounded-2xl md:rounded-full bg-card/95 backdrop-blur-xl border border-border shadow-2xl px-3.5 py-2.5 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl md:rounded-full bg-[#F4F3EF] dark:bg-muted p-1 border border-border/60 shrink-0 overflow-hidden">
+                <img
+                  src={getImageUrl(product.images[0] || product.image)}
+                  alt={cleanProductTitle(product.name)}
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-bold text-foreground truncate">
+                  {cleanProductTitle(product.name)}
+                </p>
+                <p className="text-xs sm:text-sm font-extrabold text-primary">
+                  ₺{product.price.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
+              </div>
+            </div>
+            <Button
+              type="button"
+              onClick={handleAddToCart}
+              className="rounded-full bg-primary hover:opacity-90 text-primary-foreground text-xs sm:text-sm font-bold px-5 h-10 shrink-0 gap-1.5 shadow-md"
+            >
+              <ShoppingBag size={14} />
+              <span>{addToCartButton}</span>
+            </Button>
+          </div>
+        </div>
+      )}
+      <ImageLightbox
+        images={product.images}
+        activeIndex={selectedImage}
+        title={cleanProductTitle(product.name)}
+        open={isLightboxOpen}
+        onClose={() => setIsLightboxOpen(false)}
+        onChangeIndex={(idx) => {
+          setSelectedImage(idx);
+          setZoomLevelIndex(0);
+        }}
+      />
       <Footer />
     </div>
   );
