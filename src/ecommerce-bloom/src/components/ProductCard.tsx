@@ -2,21 +2,27 @@ import { useState } from "react";
 import type { Product } from "@/types";
 import { cleanProductSnippet, cleanProductTitle, getImageUrl } from "@/lib/product-utils";
 import { Button } from "@/components/ui/button";
-import { Heart, Loader2, ShoppingBag, Star } from "lucide-react";
+import { Eye, Heart, Loader2, Scale, ShoppingBag, Star } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useCart } from "@/contexts/CartContext";
 import { useWishlist } from "@/contexts/WishlistContext";
+import { useCompare } from "@/contexts/CompareContext";
 import { toast } from "sonner";
 import { uiLabel, useAppPagesUi } from "@/hooks/useAppPagesUi";
+import QuickViewModal from "./QuickViewModal";
 
 interface ProductCardProps {
   product: Product;
+  layout?: "grid" | "list";
 }
 
-const ProductCard = ({ product }: ProductCardProps) => {
+const ProductCard = ({ product, layout = "grid" }: ProductCardProps) => {
   const { addToCart } = useCart();
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
+  const { toggleCompare, isInCompare } = useCompare();
+  const inCompare = isInCompare(product.id);
   const [isAdding, setIsAdding] = useState(false);
+  const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const productUi = useAppPagesUi()?.product;
 
   const addToCartLabel = uiLabel(productUi?.cardAddToCartButton);
@@ -34,7 +40,8 @@ const ProductCard = ({ product }: ProductCardProps) => {
     product.badge === "Sale" ? saleBadge : product.badge ? newBadge : undefined;
 
   const displayTitle = cleanProductTitle(product.name);
-  const displaySnippet = cleanProductSnippet(product.description, 105);
+  const displaySnippet = cleanProductSnippet(product.description, 105, displayTitle);
+  const secondaryImage = product.images?.find((img) => img && img !== product.image);
 
   const handleAddToCart = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -65,42 +72,218 @@ const ProductCard = ({ product }: ProductCardProps) => {
     }
   };
 
+  if (layout === "list") {
+    return (
+      <>
+        <Link
+          to={`/product/${product.id}`}
+          className="group relative w-full min-w-0 bg-card rounded-2xl overflow-hidden border border-border/80 transition-all duration-200 hover:shadow-md hover:border-primary/40 flex flex-col lg:flex-row items-stretch lg:items-center gap-4 p-3 sm:p-4"
+        >
+          {/* Sol: Sabit Boyutlu Ürün Görseli */}
+          <div className="relative w-full lg:w-36 h-44 lg:h-36 shrink-0 overflow-hidden rounded-xl bg-white border border-border/40">
+            {discountPercent > 0 ? (
+              <div className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-md text-[11px] font-extrabold text-white bg-[#E63946] shadow-xs">
+                -%{discountPercent}
+              </div>
+            ) : product.badge && badgeLabel ? (
+              <div className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-md text-[11px] font-bold text-primary-foreground bg-primary shadow-xs">
+                {badgeLabel}
+              </div>
+            ) : null}
+
+            <img
+              src={getImageUrl(product.image)}
+              alt={displayTitle}
+              loading="lazy"
+              className="w-full h-full object-contain p-3 transition-transform duration-300 ease-out group-hover:scale-105"
+            />
+          </div>
+
+          {/* Orta: Başlık, Puan, Açıklama */}
+          <div className="flex-1 min-w-0 flex flex-col justify-center">
+            <div className="flex items-center gap-2 mb-1.5">
+              <div className="inline-flex items-center gap-1 bg-muted/80 px-2 py-0.5 rounded-full">
+                <Star size={11} className="fill-amber-400 text-amber-400" />
+                <span className="text-[11px] font-semibold text-foreground">{product.rating || "5.0"}</span>
+              </div>
+            </div>
+
+            <h3 className="font-bold text-foreground text-sm sm:text-base leading-snug line-clamp-2 mb-1.5 group-hover:text-primary transition-colors">
+              {displayTitle}
+            </h3>
+
+            {displaySnippet && (
+              <p className="text-xs sm:text-sm text-muted-foreground line-clamp-2 leading-relaxed">
+                {displaySnippet}
+              </p>
+            )}
+          </div>
+
+          {/* Sağ: Fiyat + Aksiyon Butonları (Taşmasız) */}
+          <div className="w-full lg:w-44 shrink-0 flex flex-col gap-2.5 pt-3 lg:pt-0 border-t lg:border-t-0 lg:border-l border-border/60 lg:pl-4">
+            <div className="flex items-baseline justify-between lg:flex-col lg:items-end gap-1">
+              {product.originalPrice && product.originalPrice > product.price && (
+                <span className="text-xs text-muted-foreground line-through">
+                  ₺{product.originalPrice.toFixed(2)}
+                </span>
+              )}
+              <span className="font-extrabold text-lg text-foreground tracking-tight">
+                ₺{product.price.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
+            </div>
+
+            {addToCartLabel && (
+              <Button
+                variant="outline"
+                className="w-full border-primary/35 text-primary hover:bg-primary hover:text-primary-foreground hover:border-primary rounded-xl text-xs font-bold h-9 transition-all"
+                size="sm"
+                onClick={handleAddToCart}
+                disabled={isAdding}
+              >
+                {isAdding ? <Loader2 size={13} className="mr-1.5 animate-spin" /> : <ShoppingBag size={13} className="mr-1.5" />}
+                <span>{isAdding ? addToCartSubmitting : addToCartLabel}</span>
+              </Button>
+            )}
+
+            <div className="flex items-center justify-end gap-1.5">
+              {wishlistAriaLabel && (
+                <button
+                  type="button"
+                  className={`w-8 h-8 shrink-0 flex items-center justify-center rounded-lg border transition-all ${
+                    isInWishlist(product.id)
+                      ? "bg-rose-50 text-rose-500 border-rose-200"
+                      : "bg-card text-muted-foreground border-border hover:text-rose-500"
+                  }`}
+                  onClick={handleWishlist}
+                  aria-label={wishlistAriaLabel}
+                  title={wishlistAriaLabel}
+                >
+                  <Heart size={14} className={isInWishlist(product.id) ? "fill-rose-500" : ""} />
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setIsQuickViewOpen(true);
+                }}
+                aria-label="Hızlı Bakış"
+                title="Hızlı Bakış"
+                className="w-8 h-8 shrink-0 flex items-center justify-center rounded-lg border bg-card text-muted-foreground border-border hover:text-foreground transition-all"
+              >
+                <Eye size={14} />
+              </button>
+
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  toggleCompare(product);
+                }}
+                aria-label="Karşılaştır"
+                title={inCompare ? "Karşılaştırmadan çıkar" : "Karşılaştır"}
+                className={`w-8 h-8 shrink-0 flex items-center justify-center rounded-lg border transition-all ${
+                  inCompare
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "bg-card text-muted-foreground border-border hover:text-primary"
+                }`}
+              >
+                <Scale size={14} />
+              </button>
+            </div>
+          </div>
+        </Link>
+        <QuickViewModal
+          product={product}
+          open={isQuickViewOpen}
+          onOpenChange={setIsQuickViewOpen}
+        />
+      </>
+    );
+  }
+
   return (
+    <>
     <Link
       to={`/product/${product.id}`}
-      className="group relative bg-card rounded-3xl overflow-hidden border border-border/80 transition-all duration-300 hover:shadow-xl hover:border-emerald-500/40 hover:-translate-y-1 flex flex-col h-full p-2.5"
+      className="group relative bg-card rounded-2xl overflow-hidden border border-border/80 transition-all duration-200 hover:shadow-lg hover:border-primary/40 flex flex-col h-full p-3"
     >
       {/* Görsel Sahnesi */}
-      <div className="relative aspect-[4/3] sm:aspect-square overflow-hidden rounded-2xl bg-[#F4F3EF] dark:bg-muted/30">
+      <div className="relative aspect-square overflow-hidden rounded-xl bg-white">
         {discountPercent > 0 ? (
-          <div className="absolute top-2.5 left-2.5 z-10 px-2.5 py-1 rounded-full text-[11px] font-extrabold text-white bg-[#0B1F1A] shadow-sm">
+          <div className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-md text-[11px] font-extrabold text-white bg-[#E63946] shadow-xs">
             -%{discountPercent}
           </div>
         ) : product.badge && badgeLabel ? (
-          <div className="absolute top-2.5 left-2.5 z-10 px-2.5 py-1 rounded-full text-[11px] font-bold text-white bg-emerald-600 shadow-sm">
+          <div className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-md text-[11px] font-bold text-primary-foreground bg-primary shadow-xs">
             {badgeLabel}
           </div>
         ) : null}
 
-        {wishlistAriaLabel && (
+        <div className="absolute top-2.5 right-2.5 z-10 flex flex-col gap-1.5">
+          {wishlistAriaLabel && (
+            <button
+              className={`w-8 h-8 flex items-center justify-center rounded-full shadow-sm border transition-all
+                ${isInWishlist(product.id)
+                  ? "bg-white text-rose-500 border-rose-200"
+                  : "bg-white/90 text-muted-foreground border-border/60 hover:text-rose-500 hover:scale-105"}`}
+              onClick={handleWishlist}
+              aria-label={wishlistAriaLabel}
+            >
+              <Heart size={14} className={isInWishlist(product.id) ? "fill-rose-500" : ""} />
+            </button>
+          )}
           <button
-            className={`absolute top-2.5 right-2.5 z-10 w-8 h-8 flex items-center justify-center rounded-full shadow-sm border transition-all
-              ${isInWishlist(product.id)
-                ? "bg-white text-rose-500 border-rose-200"
-                : "bg-white/90 text-muted-foreground border-border/60 hover:text-rose-500 hover:scale-105"}`}
-            onClick={handleWishlist}
-            aria-label={wishlistAriaLabel}
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setIsQuickViewOpen(true);
+            }}
+            aria-label="Hızlı Bakış"
+            title="Hızlı Bakış"
+            className="w-8 h-8 flex items-center justify-center rounded-full shadow-sm border bg-white/90 text-muted-foreground border-border/60 hover:text-[#141416] hover:bg-white hover:scale-105 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all"
           >
-            <Heart size={14} className={isInWishlist(product.id) ? "fill-rose-500" : ""} />
+            <Eye size={14} />
           </button>
-        )}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              toggleCompare(product);
+            }}
+            aria-label="Karşılaştır"
+            title={inCompare ? "Karşılaştırmadan çıkar" : "Karşılaştır"}
+            className={`w-8 h-8 flex items-center justify-center rounded-full shadow-sm border transition-all ${
+              inCompare
+                ? "bg-primary text-primary-foreground border-primary opacity-100"
+                : "bg-white/90 text-muted-foreground border-border/60 hover:text-primary hover:bg-white hover:scale-105 opacity-100 md:opacity-0 md:group-hover:opacity-100"
+            }`}
+          >
+            <Scale size={14} />
+          </button>
+        </div>
 
         <img
           src={getImageUrl(product.image)}
           alt={displayTitle}
           loading="lazy"
-          className="w-full h-full object-contain p-3 transition-transform duration-500 group-hover:scale-105"
+          className={`w-full h-full object-contain p-3 transition-all duration-300 ease-out group-hover:scale-110 ${
+            secondaryImage ? "group-hover:opacity-0" : ""
+          }`}
         />
+        {secondaryImage && (
+          <img
+            src={getImageUrl(secondaryImage)}
+            alt={displayTitle}
+            loading="lazy"
+            className="absolute inset-0 w-full h-full object-contain p-3 opacity-0 transition-all duration-500 ease-out group-hover:opacity-100 group-hover:scale-110"
+          />
+        )}
       </div>
 
       {/* İçerik */}
@@ -117,7 +300,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
           )}
         </div>
 
-        <h3 className="font-bold text-foreground text-sm leading-snug line-clamp-2 mb-1 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
+        <h3 className="font-bold text-foreground text-sm leading-snug line-clamp-2 mb-1 group-hover:text-primary transition-colors">
           {displayTitle}
         </h3>
 
@@ -127,25 +310,34 @@ const ProductCard = ({ product }: ProductCardProps) => {
           </p>
         )}
 
-        <div className="mt-auto pt-2.5 border-t border-border/60 flex items-center justify-between gap-2">
-          <span className="font-extrabold text-base sm:text-lg text-foreground tracking-tight">
-            ₺{product.price.toFixed(2)}
-          </span>
+        <div className="mt-auto pt-3 space-y-2.5">
+          <div className="flex items-baseline gap-2">
+            <span className="font-extrabold text-base sm:text-lg text-foreground tracking-tight">
+              ₺{product.price.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </span>
+          </div>
 
           {addToCartLabel && (
             <Button
-              className="bg-[#0B1F1A] hover:bg-emerald-600 text-white rounded-full text-xs font-semibold px-3.5 h-8 shadow-xs transition-colors"
+              variant="outline"
+              className="w-full border-primary/35 text-primary hover:bg-primary hover:text-primary-foreground hover:border-primary rounded-xl text-xs font-bold h-9 transition-all"
               size="sm"
               onClick={handleAddToCart}
               disabled={isAdding}
             >
-              {isAdding ? <Loader2 size={13} className="mr-1 animate-spin" /> : <ShoppingBag size={13} className="mr-1" />}
-              <span className="hidden xs:inline">{isAdding ? addToCartSubmitting : addToCartLabel}</span>
+              {isAdding ? <Loader2 size={13} className="mr-1.5 animate-spin" /> : <ShoppingBag size={13} className="mr-1.5" />}
+              <span>{isAdding ? addToCartSubmitting : addToCartLabel}</span>
             </Button>
           )}
         </div>
       </div>
     </Link>
+    <QuickViewModal
+      product={product}
+      open={isQuickViewOpen}
+      onOpenChange={setIsQuickViewOpen}
+    />
+    </>
   );
 };
 

@@ -18,7 +18,7 @@ const TrustBar = () => {
                 key={`${icon}-${title}`}
                 className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-muted/70 transition-colors"
               >
-                <div className="shrink-0 w-9 h-9 rounded-full bg-[#0B1F1A] text-emerald-400 flex items-center justify-center">
+                <div className="shrink-0 w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center">
                   <Icon className="w-4 h-4" strokeWidth={2} />
                 </div>
                 <div className="min-w-0">

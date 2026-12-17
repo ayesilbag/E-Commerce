@@ -3,11 +3,12 @@ import { useSearchParams } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ProductCard from "@/components/ProductCard";
+import { ShopGridSkeleton } from "@/components/PageSkeletons";
 import {
   ChevronDown,
   ChevronUp,
   Grid3X3,
-  GridIcon,
+  LayoutGrid,
   SlidersHorizontal,
   X
 } from "lucide-react";
@@ -94,7 +95,7 @@ const Shop = () => {
   const [selectedSeasons, setSelectedSeasons] = useState<string[]>([]);
   const [expandedSections, setExpandedSections] = useState<string[]>(initialExpanded);
   const [sortBy, setSortBy] = useState(initialSort);
-  const [gridView, setGridView] = useState(true);
+  const [gridCols, setGridCols] = useState<4 | 5>(4);
   const [showFilters, setShowFilters] = useState(false);
   const observerTarget = useRef<HTMLDivElement>(null);
   const [allProducts, setAllProducts] = useState<Product[]>([]);
@@ -540,10 +541,10 @@ const Shop = () => {
       <main className="flex-1">
         <section className="py-4 xs:py-5 sm:py-6 md:py-8 lg:py-12">
           <div className="container-custom px-2 xs:px-4 sm:px-6">
-            <div className="grid md:grid-cols-12 gap-2 xs:gap-3 sm:gap-3 md:gap-4 lg:gap-6">
-              <div className="hidden md:flex md:col-span-3 lg:col-span-2">
+            <div className="grid md:grid-cols-12 gap-3 sm:gap-4 lg:gap-6">
+              <div className="hidden md:flex md:col-span-4 lg:col-span-3">
                 <div className="w-full">
-                  <div className="bg-card rounded-xl border border-border p-2 xs:p-3 sm:p-4 md:p-4 lg:p-5 sticky top-16 md:top-20 lg:top-24 shadow-sm">
+                  <div className="bg-card rounded-3xl border border-border/80 p-4 lg:p-5 sticky top-20 lg:top-24 shadow-xs">
                     {(filtersButtonLabel || (hasActiveFilters && clearFiltersLabel)) && (
                       <div className="flex justify-between items-center mb-2 xs:mb-3 sm:mb-3 md:mb-4 lg:mb-5 pb-2 md:pb-3 lg:pb-4 border-b border-border">
                         {filtersButtonLabel && (
@@ -564,7 +565,7 @@ const Shop = () => {
                 </div>
               </div>
 
-              <div className="md:col-span-9 lg:col-span-10">
+              <div className="md:col-span-8 lg:col-span-9 min-w-0">
                 <div className="flex flex-col xs:flex-col sm:flex-row items-start sm:items-center justify-between gap-2 xs:gap-3 sm:gap-3 md:gap-4 mb-4 xs:mb-5 md:mb-6">
                   <div className="flex items-center gap-1.5 xs:gap-2 sm:gap-3 w-full sm:w-auto">
                     {filtersButtonLabel && (
@@ -578,6 +579,10 @@ const Shop = () => {
                         <span className="text-xs xs:text-sm">{filtersButtonLabel}</span>
                       </Button>
                     )}
+
+                    <span className="hidden sm:inline-block text-xs sm:text-sm font-medium text-muted-foreground">
+                      {totalProducts > 0 ? totalProducts : allProducts.length} {resultsLabel || "ürün"}
+                    </span>
 
                     <div className="flex flex-wrap gap-1 xs:gap-1.5 sm:gap-2">
                       {selectedCategories.map((cat) => (
@@ -634,7 +639,7 @@ const Shop = () => {
                         <select
                           value={sortBy}
                           onChange={(e) => setSortBy(e.target.value)}
-                          className="px-1.5 xs:px-2 sm:px-3 py-1 xs:py-1.5 md:py-2 border border-border rounded-lg text-xs bg-background focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                          className="px-3.5 py-2 border border-border rounded-full text-xs font-medium bg-card focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary shadow-2xs"
                         >
                           {sortOptions.map((option) => (
                             <option key={option.value} value={option.value}>
@@ -645,22 +650,26 @@ const Shop = () => {
                       </div>
                     )}
 
-                    <div className="flex items-center border border-border rounded-lg p-0.5 xs:p-1">
+                    <div className="flex items-center border border-border rounded-lg p-0.5 xs:p-1 bg-card">
                       <Button
-                        variant={gridView ? "default" : "ghost"}
+                        variant={gridCols === 4 ? "default" : "ghost"}
                         size="icon"
-                        className={`h-6 w-6 xs:h-7 xs:w-7 md:h-8 md:w-8 text-xs xs:text-sm ${gridView ? 'bg-primary text-white' : 'hover:bg-muted'}`}
-                        onClick={() => setGridView(true)}
+                        className={`h-6 w-6 xs:h-7 xs:w-7 md:h-8 md:w-8 text-xs xs:text-sm ${gridCols === 4 ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
+                        onClick={() => setGridCols(4)}
+                        aria-label="4'lü ızgara görünümü"
+                        title="4'lü ızgara"
                       >
-                        <Grid3X3 size={12} className="xs:size-[14px]" />
+                        <LayoutGrid size={14} />
                       </Button>
                       <Button
-                        variant={!gridView ? "default" : "ghost"}
+                        variant={gridCols === 5 ? "default" : "ghost"}
                         size="icon"
-                        className={`h-6 w-6 xs:h-7 xs:w-7 md:h-8 md:w-8 text-xs xs:text-sm ${!gridView ? 'bg-primary text-white' : 'hover:bg-muted'}`}
-                        onClick={() => setGridView(false)}
+                        className={`h-6 w-6 xs:h-7 xs:w-7 md:h-8 md:w-8 text-xs xs:text-sm ${gridCols === 5 ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
+                        onClick={() => setGridCols(5)}
+                        aria-label="5'li ızgara görünümü"
+                        title="5'li ızgara"
                       >
-                        <GridIcon size={12} className="xs:size-[14px]" />
+                        <Grid3X3 size={14} />
                       </Button>
                     </div>
                   </div>
@@ -689,11 +698,15 @@ const Shop = () => {
                 )}
 
                 {isLoading && displayedProducts.length === 0 ? (
-                  <div className="flex justify-center py-12">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-                  </div>
+                  <ShopGridSkeleton count={8} />
                 ) : displayedProducts.length > 0 ? (
-                  <div className={`grid gap-3 xs:gap-4 sm:gap-4 md:gap-6 lg:gap-6 ${gridView ? 'grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5' : 'grid-cols-1'}`}>
+                  <div
+                    className={
+                      gridCols === 5
+                        ? "grid gap-3 sm:gap-3.5 grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+                        : "grid gap-3 sm:gap-4 md:gap-5 grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4"
+                    }
+                  >
                     {displayedProducts.map((product) => (
                       <ProductCard key={product.id} product={product} />
                     ))}

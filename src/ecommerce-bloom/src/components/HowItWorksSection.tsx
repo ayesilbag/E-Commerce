@@ -30,7 +30,7 @@ const HowItWorksSection = () => {
       <div className="container-custom px-4 sm:px-6">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-7">
           <div>
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-400 mb-1.5">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-primary mb-1.5">
               <ShieldCheck className="w-3.5 h-3.5" />
               Sıfır Risk Sistemi
             </span>
@@ -47,10 +47,10 @@ const HowItWorksSection = () => {
           {STEPS.map(({ step, icon: Icon, title, description }) => (
             <div
               key={step}
-              className="group relative overflow-hidden rounded-3xl bg-card border border-border/80 p-6 shadow-xs hover:shadow-lg hover:border-emerald-500/40 hover:-translate-y-0.5 transition-all duration-300"
+              className="group relative overflow-hidden rounded-3xl bg-card border border-border/80 p-6 shadow-xs hover:shadow-lg hover:border-primary/40 hover:-translate-y-0.5 transition-all duration-300"
             >
               <div className="flex items-center justify-between mb-4">
-                <div className="w-11 h-11 rounded-2xl bg-[#0B1F1A] text-emerald-400 flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+                <div className="w-11 h-11 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform">
                   <Icon className="w-5 h-5" strokeWidth={1.9} />
                 </div>
                 <span className="text-2xl font-extrabold text-muted-foreground/25 tracking-tight">

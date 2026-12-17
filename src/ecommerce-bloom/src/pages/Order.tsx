@@ -156,7 +156,7 @@ const Order = () => {
               <button
                 type="button"
                 onClick={handleContinueToPayment}
-                className="flex-1 py-4 text-sm font-semibold tracking-wide transition-colors bg-gray-200 text-muted-foreground hover:bg-gray-300"
+                className="flex-1 py-4 text-sm font-semibold tracking-wide transition-colors bg-muted text-muted-foreground hover:bg-muted/80"
               >
                 {checkout!.paymentTabLabel}
               </button>
@@ -164,7 +164,7 @@ const Order = () => {
           </div>
 
           <div className="flex flex-col lg:flex-row gap-4">
-            <div className="flex-1 bg-card rounded-lg shadow-sm p-5">
+            <div className="flex-1 bg-card rounded-3xl border border-border/80 shadow-md p-6">
               {uiLabel(checkout?.savedAddressesTitle) && (
                 <h2 className="text-sm font-semibold text-foreground mb-4 uppercase tracking-wide">
                   {checkout!.savedAddressesTitle}

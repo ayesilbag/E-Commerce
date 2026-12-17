@@ -60,7 +60,7 @@ const ForgotPassword = () => {
       <Navbar />
       <main className="flex-1 flex items-center justify-center px-2 xs:px-4 sm:px-4 md:px-6 py-4 xs:py-6 sm:py-8 md:py-12">
         <div className="w-full max-w-md">
-          <div className="bg-muted rounded-lg xs:rounded-lg sm:rounded-xl md:rounded-2xl p-4 xs:p-6 md:p-8 shadow-sm border border-border">
+          <div className="bg-card rounded-3xl p-6 sm:p-8 shadow-xl border border-border/80">
             {uiLabel(auth?.forgotBackToLogin) && (
               <button
                 onClick={() => navigate("/login")}
@@ -78,7 +78,7 @@ const ForgotPassword = () => {
                     <CheckCircle2 size={32} className="text-green-600" />
                   </div>
                   {uiLabel(auth?.forgotSuccessTitle) && (
-                    <h1 className="text-base font-semibold text-foreground mb-1">
+                    <h1 className="text-2xl font-extrabold tracking-tight text-foreground mb-1.5">
                       {auth!.forgotSuccessTitle}
                     </h1>
                   )}
@@ -91,7 +91,7 @@ const ForgotPassword = () => {
               ) : (
                 <>
                   {uiLabel(auth?.forgotTitle) && (
-                    <h1 className="text-base font-semibold text-foreground mb-1">
+                    <h1 className="text-2xl font-extrabold tracking-tight text-foreground mb-1.5">
                       {auth!.forgotTitle}
                     </h1>
                   )}

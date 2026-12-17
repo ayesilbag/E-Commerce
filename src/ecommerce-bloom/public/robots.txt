@@ -17,7 +17,7 @@ User-agent: *
 Allow: /
 
 # Sitemap
-Sitemap: https://bizdenalbizdensat.com/sitemap.xml
+Sitemap: https://www.bizdenalbizdensat.com/sitemap.xml
 
 # Disallow private routes
 Disallow: /account/

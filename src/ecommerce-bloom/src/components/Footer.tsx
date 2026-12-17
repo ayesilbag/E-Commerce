@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useSiteSettings } from "@/contexts/SiteSettingsContext";
-import { getImageUrl } from "@/lib/product-utils";
+import { getImageUrl, summarizeWorkingHours } from "@/lib/product-utils";
 import { PAYMENT_LEGAL_LINKS, resolveLegalPath, resolveLegalTitle } from "@/lib/legal-page-utils";
 import SocialLinks from "@/components/SocialLinks";
 import PaymentComplianceLogos from "@/components/PaymentComplianceLogos";
@@ -27,25 +27,23 @@ const Footer = () => {
   })).filter((link) => link.title);
 
   return (
-    <footer className="border-t border-emerald-950/30 bg-[#081613] text-emerald-50 pb-16 md:pb-0">
+    <footer className="border-t border-border bg-gradient-to-b from-card to-muted/60 text-foreground pb-16 md:pb-0">
       <div className="container-custom py-10 md:py-14 px-4 sm:px-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-5 gap-4 md:gap-6 lg:gap-12">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-5 gap-6 md:gap-8 lg:gap-12">
           <div className="lg:col-span-2">
-            <Link to="/" className="flex items-center mb-3 md:mb-4 lg:mb-6">
+            <Link to="/" className="flex items-center mb-3 md:mb-4 lg:mb-5">
               {logoUrl ? (
-                <div className="inline-flex items-center rounded-xl bg-white/95 px-3 py-1.5 shadow-xs">
-                  <img
-                    src={logoUrl}
-                    alt={settings.siteName}
-                    className="h-9 md:h-10 w-auto max-w-[160px] object-contain"
-                  />
-                </div>
+                <img
+                  src={logoUrl}
+                  alt={settings.siteName}
+                  className="h-9 md:h-10 w-auto max-w-[190px] object-contain mix-blend-multiply dark:mix-blend-screen dark:invert dark:hue-rotate-180 opacity-95 hover:opacity-100 transition-opacity"
+                />
               ) : (
-                <span className="text-lg font-semibold">{settings.siteName}</span>
+                <span className="text-lg font-bold text-foreground">{settings.siteName}</span>
               )}
             </Link>
             {settings.storefrontContent?.footerDescription && (
-              <p className="text-emerald-100/70 mb-3 md:mb-4 lg:mb-6 max-w-xs md:max-w-sm text-xs">
+              <p className="text-muted-foreground mb-4 lg:mb-6 max-w-xs md:max-w-sm text-xs leading-relaxed">
                 {settings.storefrontContent.footerDescription}
               </p>
             )}
@@ -57,17 +55,17 @@ const Footer = () => {
           {(nav?.quickLinksTitle || quickLinks.length > 0) && (
             <div>
               {nav?.quickLinksTitle && (
-                <h3 className="font-semibold text-xs md:text-sm mb-2 md:mb-3">
+                <h3 className="font-bold text-xs uppercase tracking-[0.14em] text-foreground mb-3 md:mb-4">
                   {nav.quickLinksTitle}
                 </h3>
               )}
               {quickLinks.length > 0 && (
-                <ul className="space-y-1 md:space-y-1.5 lg:space-y-2">
+                <ul className="space-y-1.5 lg:space-y-2">
                   {quickLinks.map((link) => (
                     <li key={`${link.href}-${link.label}`}>
                       <Link
                         to={link.href}
-                        className="text-emerald-100/70 hover:text-emerald-300 transition-colors text-xs"
+                        className="text-muted-foreground hover:text-primary transition-colors text-xs"
                       >
                         {link.label}
                       </Link>
@@ -81,17 +79,17 @@ const Footer = () => {
           {(nav?.customerServiceTitle || serviceLinks.length > 0) && (
             <div>
               {nav?.customerServiceTitle && (
-                <h3 className="font-semibold text-xs md:text-sm mb-2 md:mb-3">
+                <h3 className="font-bold text-xs uppercase tracking-[0.14em] text-foreground mb-3 md:mb-4">
                   {nav.customerServiceTitle}
                 </h3>
               )}
               {serviceLinks.length > 0 && (
-                <ul className="space-y-1 md:space-y-1.5 lg:space-y-2">
+                <ul className="space-y-1.5 lg:space-y-2">
                   {serviceLinks.map((link) => (
                     <li key={`${link.href}-${link.label}`}>
                       <Link
                         to={link.href}
-                        className="text-emerald-100/70 hover:text-emerald-300 transition-colors text-xs"
+                        className="text-muted-foreground hover:text-primary transition-colors text-xs"
                       >
                         {link.label}
                       </Link>
@@ -105,25 +103,25 @@ const Footer = () => {
           {(nav?.contactSectionTitle || hasContactData) && (
             <div>
               {nav?.contactSectionTitle && (
-                <h3 className="font-semibold text-xs md:text-sm mb-2 md:mb-3">
+                <h3 className="font-bold text-xs uppercase tracking-[0.14em] text-foreground mb-3 md:mb-4">
                   {nav.contactSectionTitle}
                 </h3>
               )}
-              <ul className="space-y-1.5 md:space-y-2 lg:space-y-3 text-emerald-100/70 text-xs">
+              <ul className="space-y-2 lg:space-y-3 text-muted-foreground text-xs">
                 {settings.address && (
                   <li>
-                    {nav?.addressLabel && <p className="font-medium">{nav.addressLabel}</p>}
+                    {nav?.addressLabel && <p className="font-semibold text-foreground/90">{nav.addressLabel}</p>}
                     <p className="text-xs whitespace-pre-line">{settings.address}</p>
                   </li>
                 )}
                 {settings.phones.length > 0 && (
                   <li>
-                    {nav?.phoneLabel && <p className="font-medium">{nav.phoneLabel}</p>}
+                    {nav?.phoneLabel && <p className="font-semibold text-foreground/90">{nav.phoneLabel}</p>}
                     {settings.phones.map((phone) => (
                       <p key={phone} className="text-xs">
                         <a
                           href={`tel:${phone.replace(/\s/g, "")}`}
-                          className="hover:text-emerald-300 transition-colors"
+                          className="hover:text-primary transition-colors"
                         >
                           {phone}
                         </a>
@@ -133,10 +131,10 @@ const Footer = () => {
                 )}
                 {settings.emails.length > 0 && (
                   <li>
-                    {nav?.emailLabel && <p className="font-medium">{nav.emailLabel}</p>}
+                    {nav?.emailLabel && <p className="font-semibold text-foreground/90">{nav.emailLabel}</p>}
                     {settings.emails.map((email) => (
                       <p key={email} className="text-xs">
-                        <a href={`mailto:${email}`} className="hover:text-emerald-300 transition-colors">
+                        <a href={`mailto:${email}`} className="hover:text-primary transition-colors">
                           {email}
                         </a>
                       </p>
@@ -146,9 +144,9 @@ const Footer = () => {
                 {settings.workingHours.length > 0 && (
                   <li>
                     {nav?.workingHoursLabel && (
-                      <p className="font-medium">{nav.workingHoursLabel}</p>
+                      <p className="font-semibold text-foreground/90">{nav.workingHoursLabel}</p>
                     )}
-                    {settings.workingHours.map((hours) => {
+                    {summarizeWorkingHours(settings.workingHours).map((hours) => {
                       const parts = hours.trim().split(/\s{2,}/);
                       if (parts.length === 2) {
                         return (
@@ -173,13 +171,13 @@ const Footer = () => {
 
         {legalBottomLinks.length > 0 && (
           <>
-            <hr className="border-white/10 my-4 md:my-6 lg:my-8" />
+            <hr className="border-border my-5 md:my-6 lg:my-8" />
             <nav
-              className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs md:text-sm text-emerald-100/70 mb-4 md:mb-6"
+              className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs md:text-sm text-muted-foreground mb-4 md:mb-6"
               aria-label="Yasal sayfalar"
             >
               {legalBottomLinks.map(({ slug, href, title }) => (
-                <Link key={slug} to={href} className="hover:text-emerald-300 transition-colors">
+                <Link key={slug} to={href} className="hover:text-primary transition-colors">
                   {title}
                 </Link>
               ))}
@@ -189,13 +187,13 @@ const Footer = () => {
 
         <PaymentComplianceLogos
           compliance={settings.paymentCompliance}
-          className="flex flex-wrap items-center justify-center gap-4 mb-4 md:mb-6"
-          imgClassName="h-7 md:h-9 w-auto object-contain opacity-90"
+          className="flex flex-wrap items-center justify-center gap-4 mb-5 md:mb-6"
+          imgClassName="h-6 md:h-8 w-auto object-contain mix-blend-multiply dark:mix-blend-screen dark:invert dark:hue-rotate-180 opacity-85 hover:opacity-100 transition-opacity"
         />
 
         {nav?.copyrightSuffix && (
-          <p className="text-center text-emerald-100/70 text-xs md:text-sm">
-            &copy; {currentYear} {settings.siteName}. {nav.copyrightSuffix}
+          <p className="text-center text-muted-foreground text-xs md:text-sm">
+            &copy; {currentYear} {settings.siteName.trim()}. {nav.copyrightSuffix}
           </p>
         )}
       </div>

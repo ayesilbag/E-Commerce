@@ -118,11 +118,14 @@ const Orders = () => {
       <main className="flex-1 py-8 md:py-16">
         <div className="container-custom px-4">
           <div className="mb-8">
-            {uiLabel(ordersUi?.pageTitle) && (
-              <h1 className="text-base font-semibold mb-2">{ordersUi!.pageTitle}</h1>
-            )}
+            <div className="flex items-center gap-3 mb-1.5">
+              <span className="w-1.5 h-7 rounded-full bg-primary shrink-0" />
+              {uiLabel(ordersUi?.pageTitle) && (
+                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">{ordersUi!.pageTitle}</h1>
+              )}
+            </div>
             {uiLabel(ordersUi?.pageSubtitle) && (
-              <p className="text-xs text-muted-foreground">{ordersUi!.pageSubtitle}</p>
+              <p className="text-sm text-muted-foreground pl-4">{ordersUi!.pageSubtitle}</p>
             )}
           </div>
 

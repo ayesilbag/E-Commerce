@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,7 @@ import {
   ShoppingBag,
   User,
   X,
+  ChevronLeft,
   ChevronRight,
   LogOut
 } from "lucide-react";
@@ -22,11 +23,15 @@ import { useCart } from "@/contexts/CartContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSiteSettings } from "@/contexts/SiteSettingsContext";
-import { getImageUrl } from "@/lib/product-utils";
+import { getImageUrl, cleanProductTitle } from "@/lib/product-utils";
+import { addRecentSearch, clearRecentSearches, getRecentSearches } from "@/lib/recent-searches";
 import { getCategories } from "@/services/categories.service";
-import type { Category, NavbarUiContent } from "@/types";
+import { getProducts } from "@/services/products.service";
+import { formatCategoryName, sortCategoriesForDisplay } from "@/lib/category-utils";
+import type { Category, NavbarUiContent, Product } from "@/types";
 import CartSidebar from "./CartSidebar";
 import WishlistSidebar from "./WishlistSidebar";
+import MobileBottomNav from "./MobileBottomNav";
 import { ThemeToggle } from "./ThemeToggle";
 
 const Navbar = () => {
@@ -37,12 +42,21 @@ const Navbar = () => {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isWishlistOpen, setIsWishlistOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [recentSearches, setRecentSearches] = useState<string[]>(() => getRecentSearches());
+  const [searchResults, setSearchResults] = useState<Product[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const searchContainerRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isHidden, setIsHidden] = useState(false);
-  const [lastScrollY, setLastScrollY] = useState(0);
+  const lastScrollY = useRef(0);
   const { cartCount } = useCart();
   const { wishlistCount } = useWishlist();
   const [categories, setCategories] = useState<Category[]>([]);
+  const categoriesNavRef = useRef<HTMLElement>(null);
+  const [canScrollCatsLeft, setCanScrollCatsLeft] = useState(false);
+  const [canScrollCatsRight, setCanScrollCatsRight] = useState(false);
   const settings = useSiteSettings();
   const nav = settings.storefrontContent?.navbar;
   const siteName = settings.siteName;
@@ -53,33 +67,110 @@ const Navbar = () => {
 
   useEffect(() => {
     getCategories()
-      .then((data) => setCategories(data.filter((c) => c.isActive)))
+      .then((data) => setCategories(sortCategoriesForDisplay(data.filter((c) => c.isActive))))
       .catch((err) => console.error("Error fetching categories:", err));
   }, []);
+
+  useEffect(() => {
+    const el = categoriesNavRef.current;
+    if (!el) return;
+    const updateScrollState = () => {
+      setCanScrollCatsLeft(el.scrollLeft > 2);
+      setCanScrollCatsRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 2);
+    };
+    updateScrollState();
+    el.addEventListener("scroll", updateScrollState, { passive: true });
+    window.addEventListener("resize", updateScrollState);
+    return () => {
+      el.removeEventListener("scroll", updateScrollState);
+      window.removeEventListener("resize", updateScrollState);
+    };
+  }, [categories]);
+
+  const scrollCategories = (dir: "left" | "right") => {
+    const el = categoriesNavRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir === "left" ? -240 : 240, behavior: "smooth" });
+  };
 
   useEffect(() => {
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
 
-      if (currentScrollY < lastScrollY) {
+      if (currentScrollY < lastScrollY.current) {
         setIsHidden(false);
-      } else if (currentScrollY > 100 && currentScrollY > lastScrollY) {
+      } else if (currentScrollY > 120 && currentScrollY > lastScrollY.current) {
         setIsHidden(true);
       }
 
-      setLastScrollY(currentScrollY);
+      lastScrollY.current = currentScrollY;
       setIsScrolled(currentScrollY > 10);
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [lastScrollY]);
+  }, []);
 
-  const handleSearch = () => {
-    if (searchQuery.trim()) {
-      navigate(`/shop?search=${encodeURIComponent(searchQuery)}`);
+  const handleSearch = (overrideQuery?: string) => {
+    const q = (overrideQuery ?? searchQuery).trim();
+    if (q) {
+      setRecentSearches(addRecentSearch(q));
+      setIsSearchOpen(false);
+      navigate(`/shop?search=${encodeURIComponent(q)}`);
     }
   };
+
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (trimmed.length < 2) {
+      setSearchResults([]);
+      setIsSearching(false);
+      return;
+    }
+
+    let cancelled = false;
+    setIsSearching(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await getProducts({ search: trimmed, page: 1, limit: 6 });
+        if (!cancelled) {
+          setSearchResults(res.items);
+          setIsSearchOpen(true);
+        }
+      } catch {
+        if (!cancelled) setSearchResults([]);
+      } finally {
+        if (!cancelled) setIsSearching(false);
+      }
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [searchQuery]);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target as Node)) {
+        setIsSearchOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsSearchOpen(false);
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setIsSearchOpen(true);
+        searchInputRef.current?.focus();
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, []);
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
@@ -91,13 +182,14 @@ const Navbar = () => {
   const showBottomNav = showCategories || primaryLinks.length > 0;
 
   return (
+    <>
     <header
       className={`sticky top-0 z-40 bg-background/90 backdrop-blur-md border-b border-border/80 transition-transform duration-300 ease-in-out ${
         isHidden ? '-translate-y-full' : 'translate-y-0'
       } ${isScrolled ? 'shadow-sm' : ''}`}
     >
-      <div className="bg-[#0B1F1A] text-emerald-100 text-[11px] sm:text-xs py-1.5 px-3 text-center font-medium tracking-wide">
-        <span className="text-emerald-300 font-bold">Sıfır Risk Güvencesi</span>
+      <div className="bg-primary/[0.08] border-b border-primary/15 text-foreground/85 text-[11px] sm:text-xs py-1.5 px-3 text-center font-medium tracking-wide">
+        <span className="text-primary font-bold">Sıfır Risk Güvencesi</span>
         <span className="mx-2 opacity-40">•</span>
         <span>3D Secure &amp; iyzico</span>
         <span className="hidden sm:inline mx-2 opacity-40">•</span>
@@ -111,12 +203,12 @@ const Navbar = () => {
                 <img
                   src={logoUrl}
                   alt={siteName}
-                  className="h-11 sm:h-12 w-auto max-w-[170px] object-contain md:hidden mix-blend-multiply dark:mix-blend-normal"
+                  className="h-10 sm:h-11 w-auto max-w-[170px] object-contain md:hidden mix-blend-multiply dark:mix-blend-screen dark:invert dark:hue-rotate-180"
                 />
                 <img
                   src={logoUrl}
                   alt={siteName}
-                  className="hidden md:block h-12 lg:h-14 w-auto max-h-14 object-contain mix-blend-multiply dark:mix-blend-normal"
+                  className="hidden md:block h-11 lg:h-12 w-auto max-h-12 object-contain mix-blend-multiply dark:mix-blend-screen dark:invert dark:hue-rotate-180"
                 />
               </>
             ) : siteName ? (
@@ -125,48 +217,193 @@ const Navbar = () => {
           </Link>
 
           {showSearch && (
-          <div className="hidden md:flex flex-1 max-w-xl mx-2 md:mx-4 lg:mx-8">
-            <div className="relative w-full">
+          <div ref={searchContainerRef} className="hidden md:flex flex-1 max-w-xl mx-3 md:mx-6 lg:mx-10 relative">
+            <div className="relative w-full flex items-center rounded-full bg-muted/65 hover:bg-muted/90 focus-within:bg-card border border-border/80 focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/15 transition-all shadow-2xs">
               <Input
+                ref={searchInputRef}
                 type="text"
                 placeholder={nav!.searchPlaceholder!}
                 value={searchQuery}
+                onFocus={() => setIsSearchOpen(true)}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={handleKeyPress}
-                className="w-full h-9 md:h-10 pr-10 md:pr-12 text-sm border-primary/30 focus:border-primary focus:ring-primary"
+                className="w-full h-10 md:h-11 pl-4 pr-20 text-sm bg-transparent border-0 focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-muted-foreground/75"
               />
+              {!searchQuery && (
+                <kbd className="hidden lg:inline-flex items-center gap-0.5 absolute right-11 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-md bg-background/80 border border-border text-[10px] font-semibold text-muted-foreground pointer-events-none">
+                  ⌘K
+                </kbd>
+              )}
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setSearchResults([]);
+                    setIsSearchOpen(false);
+                  }}
+                  aria-label="Aramayı temizle"
+                  className="absolute right-11 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1"
+                >
+                  <X size={14} />
+                </button>
+              )}
               <button
-                onClick={handleSearch}
-                className="absolute right-2 md:right-3 top-1/2 -translate-y-1/2 text-primary hover:text-primary/80 cursor-pointer"
+                onClick={() => handleSearch()}
+                aria-label="Ara"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-primary text-primary-foreground hover:opacity-90 flex items-center justify-center transition-all cursor-pointer shadow-xs"
               >
-                <Search size={16} />
+                <Search size={15} />
               </button>
             </div>
+
+            {isSearchOpen && searchQuery.trim().length < 2 && (recentSearches.length > 0 || categories.length > 0) && (
+              <div className="absolute top-full left-0 right-0 mt-2 bg-popover rounded-2xl border border-border shadow-2xl p-4 z-50 space-y-4">
+                {recentSearches.length > 0 && (
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                        Son Aramalar
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          clearRecentSearches();
+                          setRecentSearches([]);
+                        }}
+                        className="text-[11px] font-semibold text-muted-foreground hover:text-destructive transition-colors"
+                      >
+                        Temizle
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {recentSearches.map((term) => (
+                        <button
+                          key={term}
+                          type="button"
+                          onClick={() => {
+                            setSearchQuery(term);
+                            handleSearch(term);
+                          }}
+                          className="px-3 py-1 rounded-full bg-muted/70 hover:bg-primary/10 hover:text-primary text-xs font-medium text-foreground transition-colors"
+                        >
+                          {term}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {categories.length > 0 && (
+                  <div>
+                    <span className="block text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2">
+                      Popüler Kategoriler
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {categories.slice(0, 6).map((cat) => (
+                        <Link
+                          key={cat.id}
+                          to={`/category/${encodeURIComponent(cat.slug)}`}
+                          onClick={() => setIsSearchOpen(false)}
+                          className="px-3 py-1 rounded-full border border-border/80 bg-card hover:border-primary/50 hover:text-primary text-xs font-medium text-foreground transition-colors"
+                        >
+                          {formatCategoryName(cat.name)}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {isSearchOpen && searchQuery.trim().length >= 2 && (
+              <div className="absolute top-full left-0 right-0 mt-2 bg-popover rounded-2xl border border-border shadow-2xl overflow-hidden z-50">
+                {isSearching ? (
+                  <div className="p-4 space-y-2.5">
+                    {Array.from({ length: 3 }).map((_, i) => (
+                      <div key={i} className="flex items-center gap-3 animate-pulse">
+                        <div className="w-11 h-11 rounded-xl bg-muted shrink-0" />
+                        <div className="flex-1 space-y-1.5">
+                          <div className="h-3 bg-muted rounded w-3/4" />
+                          <div className="h-3 bg-muted rounded w-1/3" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : searchResults.length > 0 ? (
+                  <>
+                    <div className="max-h-80 overflow-y-auto divide-y divide-border/60">
+                      {searchResults.map((item) => (
+                        <Link
+                          key={item.id}
+                          to={`/product/${item.id}`}
+                          onClick={() => setIsSearchOpen(false)}
+                          className="flex items-center gap-3 px-3.5 py-2.5 hover:bg-muted/70 transition-colors"
+                        >
+                          <div className="w-11 h-11 rounded-xl bg-[#F4F3EF] dark:bg-muted/50 border border-border/60 p-1 shrink-0 overflow-hidden">
+                            <img
+                              src={getImageUrl(item.image)}
+                              alt={cleanProductTitle(item.name)}
+                              className="w-full h-full object-contain"
+                            />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-xs font-semibold text-foreground line-clamp-1">
+                              {cleanProductTitle(item.name)}
+                            </p>
+                            {item.category && (
+                              <p className="text-[11px] text-muted-foreground line-clamp-1">
+                                {formatCategoryName(item.category)}
+                              </p>
+                            )}
+                          </div>
+                          <span className="text-xs font-extrabold text-foreground shrink-0">
+                            ₺{item.price.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </span>
+                        </Link>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleSearch()}
+                      className="w-full py-2.5 px-4 bg-muted/60 hover:bg-muted text-xs font-bold text-primary flex items-center justify-center gap-1 border-t border-border/80 transition-colors"
+                    >
+                      <span>&ldquo;{searchQuery.trim()}&rdquo; için tüm sonuçları gör</span>
+                      <ChevronRight size={13} />
+                    </button>
+                  </>
+                ) : (
+                  <div className="p-5 text-center text-xs text-muted-foreground">
+                    &ldquo;{searchQuery.trim()}&rdquo; ile eşleşen ürün bulunamadı.
+                  </div>
+                )}
+              </div>
+            )}
           </div>
           )}
 
-          <div className="flex items-center gap-1 md:gap-2">
+          <div className="flex items-center gap-1.5 md:gap-2">
             {accountLabel && (
             <Button
-              variant="outline"
-              className="hidden md:flex items-center gap-1.5 md:gap-2 border-primary text-primary hover:bg-primary hover:border-primary hover:text-primary-foreground px-2 md:px-3 py-1.5 md:py-2 rounded-lg h-auto transition-all duration-300 ease-in-out text-xs md:text-sm"
+              variant="ghost"
+              className="hidden md:flex items-center gap-2 text-foreground/85 hover:text-foreground hover:bg-muted/80 border border-border/70 px-3.5 py-2 rounded-full h-10 transition-all text-xs md:text-sm font-medium"
               onClick={() => navigate(isAuthenticated ? '/account' : '/login')}
             >
-              <User size={14} />
-              <span className="font-medium hidden md:inline">{accountLabel}</span>
+              <User size={15} className="text-primary" />
+              <span className="hidden md:inline">{accountLabel}</span>
             </Button>
             )}
 
             {nav?.wishlistLabel && (
             <Button
-              variant="outline"
-              className="hidden md:flex items-center gap-1.5 md:gap-2 border-primary text-primary hover:bg-primary hover:border-primary hover:text-primary-foreground px-2 md:px-3 py-1.5 md:py-2 rounded-lg h-auto transition-all duration-300 ease-in-out text-xs md:text-sm"
+              variant="ghost"
+              className="hidden md:flex items-center gap-2 text-foreground/85 hover:text-foreground hover:bg-muted/80 border border-border/70 px-3.5 py-2 rounded-full h-10 relative transition-all text-xs md:text-sm font-medium"
               onClick={() => setIsWishlistOpen(true)}
             >
-              <Heart size={14} />
-              <span className="font-medium hidden lg:inline">{nav.wishlistLabel}</span>
+              <Heart size={15} className="text-rose-500" />
+              <span className="hidden lg:inline">{nav.wishlistLabel}</span>
               {wishlistCount > 0 && (
-                <span className="ml-1 bg-primary text-primary-foreground text-xs md:text-sm rounded-full w-4 h-4 md:w-6 md:h-6 flex items-center justify-center">
+                <span className="bg-rose-500 text-white text-[11px] font-bold rounded-full min-w-[20px] h-5 px-1.5 flex items-center justify-center">
                   {wishlistCount}
                 </span>
               )}
@@ -175,14 +412,13 @@ const Navbar = () => {
 
             {nav?.cartLabel && (
             <Button
-              variant="outline"
-              className="hidden md:flex items-center gap-1.5 md:gap-2 border-primary text-primary hover:bg-primary hover:border-primary hover:text-primary-foreground px-2 md:px-3 py-1.5 md:py-2 rounded-lg h-auto relative transition-all duration-300 ease-in-out text-xs md:text-sm"
+              className="hidden md:flex items-center gap-2 bg-primary hover:opacity-90 text-primary-foreground px-4 py-2 rounded-full h-10 relative shadow-sm hover:shadow-md transition-all text-xs md:text-sm font-semibold"
               onClick={() => setIsCartOpen(true)}
             >
-              <ShoppingBag size={14} />
-              <span className="font-medium hidden lg:inline">{nav.cartLabel}</span>
+              <ShoppingBag size={15} />
+              <span className="hidden lg:inline">{nav.cartLabel}</span>
               {cartCount > 0 && (
-                <span className="ml-1 bg-primary text-primary-foreground text-xs md:text-sm rounded-full w-4 h-4 md:w-6 md:h-6 flex items-center justify-center">
+                <span className="bg-emerald-400 text-[#071914] text-[11px] font-extrabold rounded-full min-w-[20px] h-5 px-1.5 flex items-center justify-center">
                   {cartCount}
                 </span>
               )}
@@ -224,54 +460,94 @@ const Navbar = () => {
         </div>
 
         {showBottomNav && (
-        <div className="hidden md:flex items-center gap-3 md:gap-6 lg:gap-8 py-1.5 md:py-2 lg:py-3 border-t border-border">
+        <div className="hidden md:flex items-center gap-2 lg:gap-3 py-1.5 border-t border-border/80">
           {showCategories && (
-          <div className="relative group">
-            <button className="flex items-center gap-1 text-xs md:text-sm font-medium text-muted-foreground hover:text-primary transition-colors">
-              <span>{nav!.categoriesLabel}</span>
-              <ChevronRight size={12} className="rotate-90" />
-            </button>
-
-            <div className="absolute top-full left-0 mt-1 md:mt-2 w-48 md:w-60 bg-popover rounded-lg shadow-lg border border-border py-1.5 md:py-2 z-50 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
-              <div className="max-h-48 md:max-h-64 lg:max-h-96 overflow-y-auto">
-                {categories.map((category) => (
-                  <Link
-                    key={category.id}
-                    to={`/category/${encodeURIComponent(category.slug)}`}
-                    className="flex items-center justify-between px-2 md:px-4 py-1.5 md:py-2 hover:bg-accent text-xs md:text-sm text-muted-foreground hover:text-primary transition-colors"
-                  >
-                    <span>{category.name}</span>
-                    <ChevronRight size={10} />
-                  </Link>
-                ))}
-              </div>
-            </div>
-          </div>
+          <Link
+            to="/categories"
+            className="shrink-0 flex items-center gap-1 px-3 py-1 rounded-full bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 transition-all whitespace-nowrap shadow-2xs"
+          >
+            <span>{nav!.categoriesLabel}</span>
+          </Link>
           )}
 
-          {primaryLinks.map((link) => (
-            <Link
-              key={`${link.href}-${link.label}`}
-              to={link.href}
-              className="text-xs md:text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
-            >
-              {link.label}
-            </Link>
-          ))}
+          {categories.length > 0 && (
+            <>
+              {showCategories && <span className="h-4 w-px bg-border shrink-0" />}
+              <div className="relative flex items-center flex-1 min-w-0">
+                {canScrollCatsLeft && (
+                  <button
+                    type="button"
+                    onClick={() => scrollCategories("left")}
+                    aria-label="Kategorileri sola kaydır"
+                    className="shrink-0 mr-1 w-6 h-6 rounded-full bg-card border border-border hover:border-primary/50 text-foreground flex items-center justify-center shadow-2xs transition-colors"
+                  >
+                    <ChevronLeft size={13} />
+                  </button>
+                )}
+                <nav
+                  ref={categoriesNavRef}
+                  aria-label="Kategoriler"
+                  className="flex items-center gap-0.5 lg:gap-1 overflow-x-auto flex-1 min-w-0"
+                  style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+                >
+                  {categories.map((category) => (
+                    <Link
+                      key={category.id}
+                      to={`/category/${encodeURIComponent(category.slug)}`}
+                      className="shrink-0 whitespace-nowrap px-2 py-1 rounded-full text-xs font-medium text-foreground/80 hover:text-primary hover:bg-primary/10 transition-colors"
+                    >
+                      {formatCategoryName(category.name)}
+                    </Link>
+                  ))}
+                </nav>
+                {canScrollCatsRight && (
+                  <button
+                    type="button"
+                    onClick={() => scrollCategories("right")}
+                    aria-label="Kategorileri sağa kaydır"
+                    className="shrink-0 ml-1 w-6 h-6 rounded-full bg-card border border-border hover:border-primary/50 text-foreground flex items-center justify-center shadow-2xs transition-colors"
+                  >
+                    <ChevronRight size={13} />
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+
+          {primaryLinks.length > 0 && (
+            <div className="hidden xl:flex items-center gap-3 shrink-0 pl-2.5 border-l border-border/80">
+              {primaryLinks.map((link) => (
+                <Link
+                  key={`${link.href}-${link.label}`}
+                  to={link.href}
+                  className="text-xs font-medium text-muted-foreground hover:text-primary transition-colors whitespace-nowrap"
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
         )}
       </div>
-
-      <CartSidebar
-        open={isCartOpen}
-        onClose={() => setIsCartOpen(false)}
-      />
-
-      <WishlistSidebar
-        open={isWishlistOpen}
-        onClose={() => setIsWishlistOpen(false)}
-      />
     </header>
+
+    <CartSidebar
+      open={isCartOpen}
+      onClose={() => setIsCartOpen(false)}
+    />
+
+    <WishlistSidebar
+      open={isWishlistOpen}
+      onClose={() => setIsWishlistOpen(false)}
+    />
+
+    <MobileBottomNav
+      cartCount={cartCount}
+      isAuthenticated={isAuthenticated}
+      onOpenCart={() => setIsCartOpen(true)}
+    />
+    </>
   );
 };
 
@@ -308,6 +584,7 @@ const MobileNavigation = ({
   const handleSearch = () => {
     if (searchQuery.trim()) {
       navigate(`/shop?search=${encodeURIComponent(searchQuery)}`);
+      onClose();
     }
   };
 

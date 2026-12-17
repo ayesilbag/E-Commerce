@@ -54,7 +54,7 @@ const ProductRow = ({
       }
     };
     fetchProducts();
-  }, []);
+  }, [limit, params.sort]);
 
   const checkScroll = () => {
     const el = scrollRef.current;
@@ -89,21 +89,21 @@ const ProductRow = ({
     <section className="py-7 sm:py-10 bg-background border-b border-border/60">
       <div className="container-custom px-4 sm:px-6">
         <div className="flex items-end justify-between gap-3 mb-5 sm:mb-6">
-          <div className="flex items-start gap-2.5">
-            <span className="w-1 h-5 rounded-full bg-primary mt-1 shrink-0" />
+          <div className="flex items-start gap-3">
+            <span className="w-1.5 h-7 rounded-full bg-primary mt-0.5 shrink-0" />
             <div>
-              <h2 className="text-base sm:text-lg font-bold text-foreground tracking-tight">
+              <h2 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight leading-tight">
                 {title}
               </h2>
               {subtitle && (
-                <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">{subtitle}</p>
+                <p className="text-xs sm:text-sm text-muted-foreground mt-1">{subtitle}</p>
               )}
             </div>
           </div>
           {viewAllLink && (
           <Link
             to={viewAllHref}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/15 px-3 py-1.5 rounded-full transition-colors shrink-0"
+            className="inline-flex items-center gap-1 text-xs font-bold text-foreground bg-card border border-border hover:border-primary/50 hover:text-primary px-4 py-2 rounded-full transition-all shadow-2xs shrink-0"
           >
             {viewAllLink}
           </Link>
