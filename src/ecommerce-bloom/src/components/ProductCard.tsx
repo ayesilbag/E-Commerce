@@ -115,7 +115,7 @@ const ProductCardGallery = ({
         alt={alt}
         loading="lazy"
         onError={() => setFailedSrc(images[0])}
-        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+        className="h-full w-full object-contain p-3 transition-transform duration-300 ease-out group-hover:scale-105"
       />
     );
   }
@@ -131,7 +131,7 @@ const ProductCardGallery = ({
               loading={index === 0 ? "lazy" : "eager"}
               draggable={false}
               onError={() => setFailedSrc(image)}
-              className="pointer-events-none h-full w-full select-none object-cover transition-transform duration-500 group-hover:scale-105"
+              className="pointer-events-none h-full w-full select-none object-contain p-3 transition-transform duration-300 ease-out group-hover:scale-105"
             />
           </div>
         ))}
@@ -447,7 +447,7 @@ const ProductCard = ({ product, variant = "default", layout = "grid" }: ProductC
       >
         {cornerBadge}
 
-        <div className="relative aspect-square overflow-hidden bg-muted/30">
+        <div className="relative aspect-square overflow-hidden bg-white">
           <Link
             to={productUrl}
             onPointerDown={(e) => {
@@ -544,7 +544,7 @@ const ProductCard = ({ product, variant = "default", layout = "grid" }: ProductC
               )}
 
               <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20">
-                <div className="bg-gradient-to-t from-black/40 via-black/15 to-transparent px-3 pb-2.5 pt-8">
+                <div className="px-3 pb-2 pt-2">
                   <div className="pointer-events-auto flex items-center justify-center gap-1.5">
                     {images.map((_, index) => (
                       <button
@@ -560,8 +560,8 @@ const ProductCard = ({ product, variant = "default", layout = "grid" }: ProductC
                         className={cn(
                           "rounded-full transition-all duration-300",
                           selectedImageIndex === index
-                            ? "h-1.5 w-5 bg-white shadow-[0_0_8px_rgba(255,255,255,0.6)]"
-                            : "h-1.5 w-1.5 bg-white/50 hover:bg-white/80"
+                            ? "h-1.5 w-4 bg-primary"
+                            : "h-1.5 w-1.5 bg-foreground/20 hover:bg-foreground/45"
                         )}
                       />
                     ))}
