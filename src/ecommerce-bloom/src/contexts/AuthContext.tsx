@@ -63,6 +63,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setIsLoading(true);
       const response = await loginService({ email, password }, { rememberMe });
 
+      if (!response?.accessToken || !response?.refreshToken) {
+        throw new Error('Giriş yanıtında oturum bilgisi alınamadı.');
+      }
+
       setTokens(response.accessToken, response.refreshToken, rememberMe);
       setAccessToken(response.accessToken);
       setRefreshToken(response.refreshToken);

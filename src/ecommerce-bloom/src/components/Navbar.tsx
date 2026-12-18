@@ -170,7 +170,15 @@ const Navbar = () => {
   );
 
   const showBottomNav = Boolean(nav);
-  const showUtilityBar = utilityLinks.length > 0;
+  const desktopBarLinks = useMemo(() => {
+    const seen = new Set<string>();
+    return [...extraShopLinks, ...utilityLinks].filter((link) => {
+      const key = `${link.href}|${link.label}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [extraShopLinks, utilityLinks]);
 
   useEffect(() => {
     const el = categoriesNavRef.current;
@@ -288,23 +296,6 @@ const Navbar = () => {
         isHidden ? "-translate-y-full" : "translate-y-0"
       } ${isScrolled ? "shadow-sm" : ""}`}
     >
-      {showUtilityBar && (
-        <div className="hidden lg:block border-b border-border/60 bg-muted/30">
-          <div className="container-custom">
-            <div className="flex items-center justify-end gap-4 h-8">
-              {utilityLinks.map((link) => (
-                <Link
-                  key={`${link.href}-${link.label}`}
-                  to={link.href}
-                  className="text-xs text-muted-foreground hover:text-primary transition-colors whitespace-nowrap"
-                >
-                  {link.label}
-                </Link>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
       <div className="bg-primary/[0.08] border-b border-primary/15 text-foreground/85 text-[11px] sm:text-xs py-1.5 px-3 text-center font-medium tracking-wide">
         <span className="text-primary font-bold">Sıfır Risk Güvencesi</span>
         <span className="mx-2 opacity-40">•</span>
@@ -602,7 +593,6 @@ const Navbar = () => {
               to="/categories"
               className="shrink-0 flex items-center gap-1 px-3 py-1 rounded-full border border-border text-xs font-semibold hover:border-primary/40 hover:text-primary transition-all whitespace-nowrap"
             >
-              <Menu size={14} />
               <span>{nav!.categoriesLabel}</span>
             </Link>
           )}
@@ -659,9 +649,9 @@ const Navbar = () => {
             </>
           )}
 
-          {extraShopLinks.length > 0 && (
+          {desktopBarLinks.length > 0 && (
             <div className="hidden xl:flex items-center gap-3 shrink-0 pl-2.5 border-l border-border/80">
-              {extraShopLinks.map((link) => {
+              {desktopBarLinks.map((link) => {
                 const isActive = pathMatches(location.pathname, link.href);
                 return (
                   <Link
