@@ -56,21 +56,23 @@ public class Reviews : EndpointGroupBase
             Created = DateTimeOffset.UtcNow
         };
 
-        context.Reviews.Add(review);
-
-        // Update product rating
-        var productReviews = await context.Reviews
+        // Update product rating including the newly added review (before SaveChangesAsync)
+        var existingRatings = await context.Reviews
             .Where(r => r.ProductId == productId)
+            .Select(r => (decimal)r.Rating)
             .ToListAsync(cancellationToken);
-        var avgRating = productReviews.Count > 0 ? productReviews.Average(r => (decimal)r.Rating) : 0;
+        existingRatings.Add(review.Rating);
+
+        var avgRating = Math.Round(existingRatings.Average(), 2);
         var product = await context.Products
             .FirstOrDefaultAsync(p => p.Id == productId, cancellationToken);
         if (product != null)
         {
             product.Rating = avgRating;
-            product.ReviewCount = productReviews.Count;
+            product.ReviewCount = existingRatings.Count;
         }
 
+        context.Reviews.Add(review);
         await context.SaveChangesAsync(cancellationToken);
 
         var reviewDto = new ReviewDto

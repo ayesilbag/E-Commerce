@@ -35,13 +35,39 @@ const CATEGORY_ICONS: { keywords: string[]; icon: LucideIcon }[] = [
   { keywords: ['işçilik', 'iscilik'], icon: Wrench },
 ];
 
+const LOWERCASE_WORDS = new Set(['ve', 'ile', 'veya', 'için', 'de', 'da']);
+
+export const toSeoSlug = (value: string): string =>
+  value
+    .replace(/İ/g, 'i')
+    .replace(/I/g, 'i')
+    .replace(/ı/g, 'i')
+    .replace(/Ğ/g, 'g')
+    .replace(/ğ/g, 'g')
+    .replace(/Ü/g, 'u')
+    .replace(/ü/g, 'u')
+    .replace(/Ş/g, 's')
+    .replace(/ş/g, 's')
+    .replace(/Ö/g, 'o')
+    .replace(/ö/g, 'o')
+    .replace(/Ç/g, 'c')
+    .replace(/ç/g, 'c')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
 export const formatCategoryName = (name: string): string =>
   name
     .replace(/_/g, ' ')
     .trim()
     .toLocaleLowerCase('tr-TR')
     .split(/\s+/)
-    .map((word) => word.charAt(0).toLocaleUpperCase('tr-TR') + word.slice(1))
+    .map((word, index) =>
+      index > 0 && LOWERCASE_WORDS.has(word)
+        ? word
+        : word.charAt(0).toLocaleUpperCase('tr-TR') + word.slice(1)
+    )
     .join(' ');
 
 export const hasValidCategoryImage = (image?: string | null): boolean =>
@@ -58,6 +84,7 @@ export const resolveCategoryImageUrl = (
 
 export const normalizeCategory = (category: Category): Category => ({
   ...category,
+  slug: toSeoSlug(category.slug || category.name),
   image: hasValidCategoryImage(category.image) ? getImageUrl(category.image!) : '',
   icon: hasValidCategoryImage(category.icon) ? getImageUrl(category.icon!) : undefined,
 });

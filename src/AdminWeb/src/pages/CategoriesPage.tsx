@@ -23,6 +23,7 @@ export default function CategoriesPage() {
   const [image, setImage] = useState('');
   const [displayOrder, setDisplayOrder] = useState(0);
   const [isActive, setIsActive] = useState(true);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -142,15 +143,23 @@ export default function CategoriesPage() {
               value={image}
               onChange={setImage}
               onUpload={async (file) => {
-                const result = await uploadImage(file, 'categories');
-                setImage(result.url);
+                setUploading(true);
+                setError('');
+                try {
+                  const result = await uploadImage(file, 'categories');
+                  setImage(result.url);
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : 'Görsel yüklenemedi');
+                } finally {
+                  setUploading(false);
+                }
               }}
               previewMaxHeight={80}
               showUrlInput={false}
             />
             {error && <div className="error-banner">{error}</div>}
             <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <button type="submit" className="btn btn-primary">
+              <button type="submit" className="btn btn-primary" disabled={uploading}>
                 {editingId ? 'Güncelle' : (
                   <>
                     <IconPlus size={18} />

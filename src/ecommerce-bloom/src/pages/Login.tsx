@@ -23,7 +23,7 @@ const Login = () => {
   return (
     <PageLayout variant="auth">
       <div className="content-form">
-        <div className="bg-muted rounded-2xl p-6 sm:p-8 shadow-sm border border-border">
+        <div className="bg-card rounded-3xl p-6 sm:p-8 shadow-xl border border-border/80">
           <AuthLoginPanel />
         </div>
       </div>

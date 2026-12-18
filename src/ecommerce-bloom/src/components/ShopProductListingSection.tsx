@@ -1,4 +1,5 @@
 import ProductCard from "@/components/ProductCard";
+import { ShopGridSkeleton } from "@/components/PageSkeletons";
 import ShopFiltersPanel from "@/components/ShopFiltersPanel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -223,9 +224,7 @@ const ShopProductListingSection = ({
         )}
 
         {isLoading && products.length === 0 ? (
-          <div className="flex justify-center py-12">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-          </div>
+          <ShopGridSkeleton count={8} />
         ) : products.length > 0 ? (
           <div
             className={`grid gap-4 sm:gap-5 ${

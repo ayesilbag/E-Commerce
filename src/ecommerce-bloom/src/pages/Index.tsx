@@ -4,6 +4,8 @@ import TrustBar from "@/components/TrustBar";
 import Categories from "@/components/Categories";
 import ProductRow from "@/components/ProductRow";
 import CampaignBanner from "@/components/CampaignBanner";
+import HowItWorksSection from "@/components/HowItWorksSection";
+import RecentlyViewedSection from "@/components/RecentlyViewedSection";
 import NewsletterSection from "@/components/NewsletterSection";
 import { useSiteSettings } from "@/contexts/SiteSettingsContext";
 import { useHomeProductRows } from "@/hooks/useHomeProductRows";
@@ -17,8 +19,8 @@ const Index = () => {
   return (
     <PageLayout>
       <HeroBanner />
-      <TrustBar />
       <Categories />
+      <TrustBar />
 
       {productRows.map((row, index) => (
         <div key={`${row.title}-${index}`}>
@@ -35,6 +37,8 @@ const Index = () => {
 
       {productRows.length === 0 && banners.length > 0 && <CampaignBanner />}
 
+      <HowItWorksSection />
+      <RecentlyViewedSection />
       <NewsletterSection />
     </PageLayout>
   );

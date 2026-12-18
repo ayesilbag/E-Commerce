@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useSiteSettings } from "@/contexts/SiteSettingsContext";
-import { getImageUrl } from "@/lib/product-utils";
+import { getImageUrl, summarizeWorkingHours } from "@/lib/product-utils";
 import { PAYMENT_LEGAL_LINKS, resolveLegalPath, resolveLegalTitle } from "@/lib/legal-page-utils";
 import SocialLinks from "@/components/SocialLinks";
 import PaymentComplianceLogos from "@/components/PaymentComplianceLogos";
@@ -27,30 +27,23 @@ const Footer = () => {
   })).filter((link) => link.title);
 
   return (
-    <footer className="border-t border-border bg-muted/40 dark:bg-muted/60 text-foreground">
-      <div className="container-custom py-6 md:py-10 lg:py-16">
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-5 gap-4 md:gap-6 lg:gap-12">
+    <footer className="border-t border-border bg-gradient-to-b from-card to-muted/60 text-foreground pb-16 md:pb-0">
+      <div className="container-custom py-10 md:py-14">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-5 gap-6 md:gap-8 lg:gap-12">
           <div className="lg:col-span-2">
-            <Link to="/" className="flex items-center mb-3 md:mb-4 lg:mb-6">
+            <Link to="/" className="flex items-center mb-2.5">
               {logoUrl ? (
-                <>
-                  <img
-                    src={logoUrl}
-                    alt={settings.siteName}
-                    className="h-10 w-10 object-contain md:hidden"
-                  />
-                  <img
-                    src={logoUrl}
-                    alt={settings.siteName}
-                    className="hidden md:block h-12 lg:h-14 w-auto"
-                  />
-                </>
+                <img
+                  src={logoUrl}
+                  alt={settings.siteName}
+                  className="h-16 sm:h-20 md:h-24 w-auto max-w-[380px] object-contain mix-blend-multiply dark:mix-blend-screen dark:invert dark:hue-rotate-180 contrast-[1.04] opacity-95 hover:opacity-100 transition-opacity"
+                />
               ) : (
-                <span className="text-lg font-semibold">{settings.siteName}</span>
+                <span className="text-lg font-bold text-foreground">{settings.siteName}</span>
               )}
             </Link>
             {settings.storefrontContent?.footerDescription && (
-              <p className="text-muted-foreground mb-3 md:mb-4 lg:mb-6 max-w-xs md:max-w-sm text-xs">
+              <p className="text-foreground/75 mb-5 max-w-sm text-sm leading-relaxed font-medium">
                 {settings.storefrontContent.footerDescription}
               </p>
             )}
@@ -62,12 +55,12 @@ const Footer = () => {
           {(nav?.quickLinksTitle || quickLinks.length > 0) && (
             <div>
               {nav?.quickLinksTitle && (
-                <h3 className="font-semibold text-xs md:text-sm mb-2 md:mb-3">
+                <h3 className="font-bold text-xs uppercase tracking-[0.14em] text-foreground mb-3 md:mb-4">
                   {nav.quickLinksTitle}
                 </h3>
               )}
               {quickLinks.length > 0 && (
-                <ul className="space-y-1 md:space-y-1.5 lg:space-y-2">
+                <ul className="space-y-1.5 lg:space-y-2">
                   {quickLinks.map((link) => (
                     <li key={`${link.href}-${link.label}`}>
                       <Link
@@ -86,12 +79,12 @@ const Footer = () => {
           {(nav?.customerServiceTitle || serviceLinks.length > 0) && (
             <div>
               {nav?.customerServiceTitle && (
-                <h3 className="font-semibold text-xs md:text-sm mb-2 md:mb-3">
+                <h3 className="font-bold text-xs uppercase tracking-[0.14em] text-foreground mb-3 md:mb-4">
                   {nav.customerServiceTitle}
                 </h3>
               )}
               {serviceLinks.length > 0 && (
-                <ul className="space-y-1 md:space-y-1.5 lg:space-y-2">
+                <ul className="space-y-1.5 lg:space-y-2">
                   {serviceLinks.map((link) => (
                     <li key={`${link.href}-${link.label}`}>
                       <Link
@@ -110,20 +103,20 @@ const Footer = () => {
           {(nav?.contactSectionTitle || hasContactData) && (
             <div>
               {nav?.contactSectionTitle && (
-                <h3 className="font-semibold text-xs md:text-sm mb-2 md:mb-3">
+                <h3 className="font-bold text-xs uppercase tracking-[0.14em] text-foreground mb-3 md:mb-4">
                   {nav.contactSectionTitle}
                 </h3>
               )}
-              <ul className="space-y-1.5 md:space-y-2 lg:space-y-3 text-muted-foreground text-xs">
+              <ul className="space-y-2 lg:space-y-3 text-muted-foreground text-xs">
                 {settings.address && (
                   <li>
-                    {nav?.addressLabel && <p className="font-medium">{nav.addressLabel}</p>}
+                    {nav?.addressLabel && <p className="font-semibold text-foreground/90">{nav.addressLabel}</p>}
                     <p className="text-xs whitespace-pre-line">{settings.address}</p>
                   </li>
                 )}
                 {settings.phones.length > 0 && (
                   <li>
-                    {nav?.phoneLabel && <p className="font-medium">{nav.phoneLabel}</p>}
+                    {nav?.phoneLabel && <p className="font-semibold text-foreground/90">{nav.phoneLabel}</p>}
                     {settings.phones.map((phone) => (
                       <p key={phone} className="text-xs">
                         <a
@@ -138,7 +131,7 @@ const Footer = () => {
                 )}
                 {settings.emails.length > 0 && (
                   <li>
-                    {nav?.emailLabel && <p className="font-medium">{nav.emailLabel}</p>}
+                    {nav?.emailLabel && <p className="font-semibold text-foreground/90">{nav.emailLabel}</p>}
                     {settings.emails.map((email) => (
                       <p key={email} className="text-xs">
                         <a href={`mailto:${email}`} className="hover:text-primary transition-colors">
@@ -151,13 +144,24 @@ const Footer = () => {
                 {settings.workingHours.length > 0 && (
                   <li>
                     {nav?.workingHoursLabel && (
-                      <p className="font-medium">{nav.workingHoursLabel}</p>
+                      <p className="font-semibold text-foreground/90">{nav.workingHoursLabel}</p>
                     )}
-                    {settings.workingHours.map((hours) => (
-                      <p key={hours} className="text-xs">
-                        {hours}
-                      </p>
-                    ))}
+                    {summarizeWorkingHours(settings.workingHours).map((hours) => {
+                      const parts = hours.trim().split(/\s{2,}/);
+                      if (parts.length === 2) {
+                        return (
+                          <p key={hours} className="text-xs flex justify-between gap-3 max-w-[220px]">
+                            <span>{parts[0]}</span>
+                            <span className="tabular-nums">{parts[1]}</span>
+                          </p>
+                        );
+                      }
+                      return (
+                        <p key={hours} className="text-xs">
+                          {hours}
+                        </p>
+                      );
+                    })}
                   </li>
                 )}
               </ul>
@@ -167,7 +171,7 @@ const Footer = () => {
 
         {legalBottomLinks.length > 0 && (
           <>
-            <hr className="border-border my-4 md:my-6 lg:my-8" />
+            <hr className="border-border my-5 md:my-6 lg:my-8" />
             <nav
               className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs md:text-sm text-muted-foreground mb-4 md:mb-6"
               aria-label="Yasal sayfalar"
@@ -183,13 +187,13 @@ const Footer = () => {
 
         <PaymentComplianceLogos
           compliance={settings.paymentCompliance}
-          className="flex flex-wrap items-center justify-center gap-4 mb-4 md:mb-6"
-          imgClassName="h-7 md:h-9 w-auto object-contain opacity-90"
+          className="flex flex-wrap items-center justify-center gap-4 mb-5 md:mb-6"
+          imgClassName="h-6 md:h-8 w-auto object-contain mix-blend-multiply dark:mix-blend-screen dark:invert dark:hue-rotate-180 opacity-85 hover:opacity-100 transition-opacity"
         />
 
         {nav?.copyrightSuffix && (
           <p className="text-center text-muted-foreground text-xs md:text-sm">
-            &copy; {currentYear} {settings.siteName}. {nav.copyrightSuffix}
+            &copy; {currentYear} {settings.siteName.trim()}. {nav.copyrightSuffix}
           </p>
         )}
       </div>

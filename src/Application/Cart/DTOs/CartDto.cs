@@ -18,6 +18,7 @@ public class CartItemDto
     public required string ProductName { get; set; }
     public required string ProductImage { get; set; }
     public int Quantity { get; set; }
+    public int Stock { get; set; }
     public decimal Price { get; set; }
     public decimal Subtotal { get; set; }
     public CartItemVariantDto? SelectedVariant { get; set; }

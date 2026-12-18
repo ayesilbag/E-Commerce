@@ -90,10 +90,10 @@ const Account = () => {
 
             {/* Account sidebar */}
             <div className="md:col-span-3">
-              <div className="bg-card border rounded-lg xs:rounded-lg sm:rounded-lg md:rounded-lg p-3 xs:p-4 md:p-6 sticky top-24">
+              <div className="bg-card border border-border/80 rounded-3xl p-4 md:p-6 sticky top-24 shadow-md">
                 {/* User info */}
-                <div className="flex items-center gap-2 xs:gap-3 md:gap-4 pb-3 xs:pb-4 md:pb-6 border-b mb-3 xs:mb-4 md:mb-6">
-                  <div className="h-12 xs:h-14 md:h-16 w-12 xs:w-14 md:w-16 rounded-full overflow-hidden bg-muted flex-shrink-0">
+                <div className="flex items-center gap-3 pb-4 md:pb-6 border-b border-border/80 mb-4 md:mb-6">
+                  <div className="h-12 md:h-14 w-12 md:w-14 rounded-full overflow-hidden bg-muted ring-2 ring-primary/20 flex-shrink-0">
                     <img
                       src={user.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.email}`}
                       alt={displayName || user.email}

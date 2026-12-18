@@ -189,9 +189,41 @@ public class Orders : EndpointGroupBase
         if (string.IsNullOrEmpty(address.Id))
             address.Id = Guid.NewGuid().ToString();
 
+        var productIds = lineItems.Select(i => i.ProductId).Distinct().ToList();
+        var products = await context.Products
+            .Where(p => productIds.Contains(p.Id))
+            .ToListAsync(cancellationToken);
+
+        foreach (var line in lineItems)
+        {
+            var product = products.FirstOrDefault(p => p.Id == line.ProductId);
+            if (product is null || !product.IsActive)
+            {
+                return Results.BadRequest(new
+                {
+                    success = false,
+                    error = new { code = "PRODUCT_UNAVAILABLE", message = "Sepetinizdeki bir ürün artık satışta değil." },
+                    message = "Sepetinizdeki bir ürün artık satışta değil."
+                });
+            }
+
+            var requestedQuantity = lineItems.Where(i => i.ProductId == line.ProductId).Sum(i => i.Quantity);
+            if (product.Stock < requestedQuantity)
+            {
+                var msg = product.Stock <= 0
+                    ? $"\"{product.Name}\" tükendi."
+                    : $"\"{product.Name}\" için yeterli stok yok (Mevcut stok: {product.Stock} adet).";
+                return Results.BadRequest(new
+                {
+                    success = false,
+                    error = new { code = "INSUFFICIENT_STOCK", message = msg, productId = product.Id, availableStock = product.Stock },
+                    message = msg
+                });
+            }
+        }
+
         if (GuestOrderRules.IsGuestUserId(userId))
             context.Addresses.Add(address);
-
         var order = new Domain.Entities.Order
         {
             Id = orderId,
@@ -219,10 +251,6 @@ public class Orders : EndpointGroupBase
         };
 
         decimal subtotal = 0;
-        var productIds = lineItems.Select(i => i.ProductId).ToList();
-        var products = await context.Products
-            .Where(p => productIds.Contains(p.Id))
-            .ToListAsync(cancellationToken);
 
         foreach (var item in order.Items)
         {
@@ -234,6 +262,7 @@ public class Orders : EndpointGroupBase
                 item.Price = product.Price;
                 item.Subtotal = product.Price * item.Quantity;
                 subtotal += item.Subtotal;
+                product.Stock = Math.Max(0, product.Stock - item.Quantity);
             }
         }
 
@@ -381,6 +410,7 @@ public class Orders : EndpointGroupBase
             return Results.Unauthorized();
 
         var order = await context.Orders
+            .Include(o => o.Items)
             .FirstOrDefaultAsync(o => o.Id == orderId && o.UserId == userId, cancellationToken);
 
         if (order is null)
@@ -388,6 +418,24 @@ public class Orders : EndpointGroupBase
 
         if (order.Status != Domain.Enums.OrderStatus.Pending)
             return Results.BadRequest(new { success = false, message = "Sadece bekleyen siparişler iptal edilebilir" });
+
+        // Restore stock for cancelled order items
+        if (order.Items.Count > 0)
+        {
+            var itemProductIds = order.Items.Select(i => i.ProductId).Distinct().ToList();
+            var itemProducts = await context.Products
+                .Where(p => itemProductIds.Contains(p.Id))
+                .ToListAsync(cancellationToken);
+
+            foreach (var orderItem in order.Items)
+            {
+                var product = itemProducts.FirstOrDefault(p => p.Id == orderItem.ProductId);
+                if (product != null)
+                {
+                    product.Stock += orderItem.Quantity;
+                }
+            }
+        }
 
         order.Status = Domain.Enums.OrderStatus.Cancelled;
         order.CancelledAt = DateTime.UtcNow;

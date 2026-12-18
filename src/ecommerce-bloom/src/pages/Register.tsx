@@ -129,12 +129,10 @@ const Register = () => {
 
       navigate("/login");
     } catch (error) {
-      const errorTitle = uiLabel(auth?.registerErrorTitle);
-      if (errorTitle) {
-        const errorMessage =
-          error instanceof Error ? error.message : uiLabel(auth?.registerErrorFallback);
-        toast.error(errorTitle, { description: errorMessage });
-      }
+      const errorTitle = uiLabel(auth?.registerErrorTitle) || "Kayıt başarısız";
+      const errorMessage =
+        error instanceof Error ? error.message : uiLabel(auth?.registerErrorFallback) || "Kayıt sırasında bir hata oluştu.";
+      toast.error(errorTitle, { description: errorMessage });
     } finally {
       setIsLoading(false);
     }
@@ -149,14 +147,14 @@ const Register = () => {
   return (
     <PageLayout variant="auth">
       <div className="content-form">
-        <div className="bg-muted rounded-2xl p-6 sm:p-8 shadow-sm border border-border">
+        <div className="bg-card rounded-3xl p-6 sm:p-8 shadow-xl border border-border/80">
           {(uiLabel(auth?.registerTitle) || uiLabel(auth?.registerSubtitle)) && (
-            <div className="text-center mb-6">
+            <div className="text-center mb-6 sm:mb-8">
               {uiLabel(auth?.registerTitle) && (
-                <h1 className="text-lg font-semibold text-foreground mb-1">{auth!.registerTitle}</h1>
+                <h1 className="text-2xl font-extrabold tracking-tight text-foreground mb-1.5">{auth!.registerTitle}</h1>
               )}
               {uiLabel(auth?.registerSubtitle) && (
-                <p className="text-xs text-muted-foreground">{auth!.registerSubtitle}</p>
+                <p className="text-sm text-muted-foreground">{auth!.registerSubtitle}</p>
               )}
             </div>
           )}
@@ -249,6 +247,9 @@ const Register = () => {
                     {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
+                <p className="text-[11px] text-muted-foreground leading-snug">
+                  En az 6 karakter; 1 büyük harf, 1 küçük harf, 1 rakam ve 1 özel karakter (örn. <span className="font-mono">!</span>, <span className="font-mono">.</span>, <span className="font-mono">@</span>) içermelidir.
+                </p>
               </div>
             )}
 

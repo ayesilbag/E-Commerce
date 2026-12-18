@@ -57,7 +57,7 @@ const ForgotPassword = () => {
   return (
     <PageLayout variant="auth">
       <div className="content-form">
-        <div className="bg-muted rounded-2xl p-6 sm:p-8 shadow-sm border border-border">
+        <div className="bg-card rounded-3xl p-6 sm:p-8 shadow-xl border border-border/80">
             {uiLabel(auth?.forgotBackToLogin) && (
               <button
                 onClick={() => navigate("/login")}
@@ -75,7 +75,7 @@ const ForgotPassword = () => {
                     <CheckCircle2 size={32} className="text-green-600" />
                   </div>
                   {uiLabel(auth?.forgotSuccessTitle) && (
-                    <h1 className="text-base font-semibold text-foreground mb-1">
+                    <h1 className="text-2xl font-extrabold tracking-tight text-foreground mb-1.5">
                       {auth!.forgotSuccessTitle}
                     </h1>
                   )}
@@ -88,7 +88,7 @@ const ForgotPassword = () => {
               ) : (
                 <>
                   {uiLabel(auth?.forgotTitle) && (
-                    <h1 className="text-base font-semibold text-foreground mb-1">
+                    <h1 className="text-2xl font-extrabold tracking-tight text-foreground mb-1.5">
                       {auth!.forgotTitle}
                     </h1>
                   )}

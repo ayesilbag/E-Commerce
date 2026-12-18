@@ -72,12 +72,12 @@ const AuthLoginPanel = ({
 
       onLoginSuccess?.();
     } catch (error) {
-      const errorTitle = uiLabel(auth?.loginErrorTitle);
-      if (errorTitle) {
-        const errorMessage =
-          error instanceof Error ? error.message : uiLabel(auth?.loginErrorFallback);
-        toast.error(errorTitle, { description: errorMessage });
-      }
+      const errorTitle = uiLabel(auth?.loginErrorTitle) || "Giriş başarısız";
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : uiLabel(auth?.loginErrorFallback) || "Giriş sırasında bir hata oluştu.";
+      toast.error(errorTitle, { description: errorMessage });
     } finally {
       setIsLoading(false);
     }
@@ -106,12 +106,12 @@ const AuthLoginPanel = ({
   return (
     <>
       {showHeader && (uiLabel(auth?.loginTitle) || uiLabel(auth?.loginSubtitle)) && (
-        <div className="text-center mb-4 xs:mb-6 md:mb-8">
+        <div className="text-center mb-6 sm:mb-8">
           {uiLabel(auth?.loginTitle) && (
-            <h1 className="text-base font-semibold text-foreground mb-1">{auth!.loginTitle}</h1>
+            <h1 className="text-2xl font-extrabold tracking-tight text-foreground mb-1.5">{auth!.loginTitle}</h1>
           )}
           {uiLabel(auth?.loginSubtitle) && (
-            <p className="text-xs text-muted-foreground">{auth!.loginSubtitle}</p>
+            <p className="text-sm text-muted-foreground">{auth!.loginSubtitle}</p>
           )}
         </div>
       )}

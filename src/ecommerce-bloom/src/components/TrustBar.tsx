@@ -8,23 +8,23 @@ const TrustBar = () => {
   if (items.length === 0) return null;
 
   return (
-    <section className="bg-card border-y border-border">
+    <section className="py-2 sm:py-3 bg-background">
       <div className="container-custom">
-        <div className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-border">
+        <div className="rounded-2xl bg-card border border-border/80 shadow-xs p-2 sm:p-3 grid grid-cols-2 lg:grid-cols-4 gap-2">
           {items.map(({ icon, title, subtitle }) => {
             const Icon = resolveTrustIcon(icon);
             return (
               <div
                 key={`${icon}-${title}`}
-                className="flex items-center gap-3 py-4 px-3 sm:px-5 hover:bg-accent transition-colors"
+                className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-muted/70 transition-colors"
               >
-                <div className="shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                  <Icon className="w-4 h-4 sm:w-5 sm:h-5 text-primary" strokeWidth={1.75} />
+                <div className="shrink-0 w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+                  <Icon className="w-4 h-4" strokeWidth={2} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs sm:text-sm font-semibold text-foreground leading-tight">{title}</p>
+                  <p className="text-xs sm:text-sm font-bold text-foreground leading-tight">{title}</p>
                   {subtitle && (
-                    <p className="text-[10px] sm:text-xs text-muted-foreground leading-tight mt-0.5 hidden sm:block">
+                    <p className="text-[11px] text-muted-foreground leading-tight mt-0.5 hidden sm:block truncate">
                       {subtitle}
                     </p>
                   )}

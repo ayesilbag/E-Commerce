@@ -10,7 +10,7 @@ import {
   SheetTitle,
   SheetClose,
 } from "@/components/ui/sheet";
-import { getImageUrl } from "@/lib/product-utils";
+import { cleanProductTitle, getImageUrl } from "@/lib/product-utils";
 import { preventAutoFocusScroll } from "@/lib/focus-utils";
 import { uiLabel, useAppPagesUi } from "@/hooks/useAppPagesUi";
 import { toast } from "sonner";
@@ -122,7 +122,7 @@ const WishlistSidebar = ({ open, onClose }: WishlistSidebarProps) => {
                     >
                       <img
                         src={getImageUrl(item.image)}
-                        alt={item.name || productFallback || ""}
+                        alt={cleanProductTitle(item.name) || productFallback || ""}
                         className="h-full w-full object-cover object-center"
                       />
                     </Link>
@@ -134,11 +134,11 @@ const WishlistSidebar = ({ open, onClose }: WishlistSidebarProps) => {
                             onClick={onClose}
                             className="line-clamp-2 text-foreground transition-colors hover:text-primary"
                           >
-                            {item.name || productFallback}
+                            {cleanProductTitle(item.name) || productFallback}
                           </Link>
                         </h3>
                         <p className="shrink-0 text-[15px] font-semibold tabular-nums text-foreground">
-                          ₺{item.price.toFixed(2)}
+                          ₺{item.price.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </p>
                       </div>
 

@@ -8,9 +8,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
 import { useSiteSettings } from "@/contexts/SiteSettingsContext";
 import { sendContactMessage } from "@/services/contact.service";
+import { summarizeWorkingHours } from "@/lib/product-utils";
 import {
   AtSign,
   Clock,
+  Headphones,
   Mail,
   MapPin,
   MessageSquare,
@@ -100,8 +102,28 @@ const Contact = () => {
 
   return (
     <PageLayout>
+        <section className="pt-6 pb-2 md:pt-8 md:pb-4">
+          <div className="container-custom">
+            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-white via-primary/[0.04] to-primary/[0.10] dark:from-card dark:via-card dark:to-primary/15 border border-primary/15 p-6 sm:p-8 md:p-10 shadow-xs">
+              <div className="pointer-events-none absolute -top-20 -right-20 w-72 h-72 rounded-full bg-primary/12 blur-3xl" />
+              <div className="relative z-10 max-w-2xl space-y-2.5">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-bold">
+                  <Headphones className="w-3.5 h-3.5" />
+                  Müşteri Desteği
+                </span>
+                <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-foreground">
+                  İletişim
+                </h1>
+                <p className="text-xs sm:text-sm md:text-base text-muted-foreground leading-relaxed">
+                  Siparişleriniz, ürünlerimiz veya iş birlikleri hakkında her türlü sorunuz için bize ulaşabilirsiniz.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {hasMainSection && (
-        <section className="page-section">
+        <section className="py-6 sm:py-8 md:py-10">
           <div className="container-custom">
             <div className="grid grid-cols-1 md:grid-cols-12 gap-6 xs:gap-8 sm:gap-8 md:gap-10">
               {hasContactInfo && (
@@ -112,7 +134,7 @@ const Contact = () => {
                   </h2>
                 )}
 
-                <div className="bg-card rounded-lg xs:rounded-lg sm:rounded-xl md:rounded-xl shadow-sm p-4 xs:p-5 md:p-6 mb-6 xs:mb-8 md:mb-8">
+                <div className="bg-card rounded-3xl border border-border/80 shadow-md p-5 sm:p-7 mb-6 sm:mb-8">
                   <div className="space-y-4 xs:space-y-5 md:space-y-6">
                     {settings.address && ui?.locationLabel && (
                       <div className="flex items-start gap-2 xs:gap-3 md:gap-4">
@@ -175,8 +197,8 @@ const Contact = () => {
                         </div>
                         <div>
                           <h3 className="font-medium text-sm">{ui.hoursLabel}</h3>
-                          <div className="text-muted-foreground">
-                            {settings.workingHours.map((hours) => (
+                          <div className="text-muted-foreground text-sm">
+                            {summarizeWorkingHours(settings.workingHours).map((hours) => (
                               <p key={hours}>{hours}</p>
                             ))}
                           </div>
@@ -326,66 +348,63 @@ const Contact = () => {
         </section>
         )}
 
-        {settings.storefrontContent?.contactMap?.title && (
-        <section className="py-12 bg-muted/50">
-          <div className="container-custom">
-            <div className="text-center mb-12">
-              <h2 className="text-base font-semibold uppercase tracking-wide mb-4">
-                {settings.storefrontContent.contactMap.title}
-              </h2>
-              {(settings.storefrontContent.contactMap.description || settings.address) && (
-                <p className="text-muted-foreground max-w-2xl mx-auto">
-                  {settings.storefrontContent.contactMap.description || settings.address}
-                </p>
-              )}
-            </div>
+        {settings.storefrontContent?.contactMap?.embedUrl && (
+        <section className="py-10 bg-muted/40">
+          <div className="container-custom px-4 sm:px-6">
+            {settings.storefrontContent.contactMap.title && (
+              <div className="text-center mb-8">
+                <h2 className="text-base font-bold uppercase tracking-wide mb-2">
+                  {settings.storefrontContent.contactMap.title}
+                </h2>
+                {(settings.storefrontContent.contactMap.description || settings.address) && (
+                  <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
+                    {settings.storefrontContent.contactMap.description || settings.address}
+                  </p>
+                )}
+              </div>
+            )}
 
-            <div className="h-96 rounded-xl overflow-hidden border border-border bg-card">
-              {settings.storefrontContent.contactMap.embedUrl ? (
-                <iframe
-                  title={settings.storefrontContent.contactMap.title}
-                  src={settings.storefrontContent.contactMap.embedUrl}
-                  className="w-full h-full border-0"
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                />
-              ) : (
-                <div className="w-full h-full bg-muted flex items-center justify-center p-4">
-                  <div className="text-center">
-                    <MapPin size={48} className="mx-auto mb-4 text-primary" />
-                    {settings.storefrontContent.contactMap.emptyMessage && (
-                      <p className="text-sm text-muted-foreground">{settings.storefrontContent.contactMap.emptyMessage}</p>
-                    )}
-                  </div>
-                </div>
-              )}
+            <div className="h-96 rounded-2xl overflow-hidden border border-border bg-card shadow-xs">
+              <iframe
+                title={settings.storefrontContent.contactMap.title || "Harita"}
+                src={settings.storefrontContent.contactMap.embedUrl}
+                className="w-full h-full border-0"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+              />
             </div>
           </div>
         </section>
         )}
 
         {settings.storefrontContent?.faq && (settings.storefrontContent.faq.title || settings.storefrontContent.faq.items.length > 0) && (
-        <section id="faq" className="py-16 bg-background scroll-mt-24">
-          <div className="container-custom">
-            <div className="text-center mb-12">
+        <section id="faq" className="py-12 md:py-16 bg-background scroll-mt-24">
+          <div className="container-custom px-4 sm:px-6">
+            <div className="text-center mb-10">
               {settings.storefrontContent.faq.title && (
-                <h2 className="text-base font-semibold uppercase tracking-wide mb-4">
+                <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground mb-2">
                   {settings.storefrontContent.faq.title}
                 </h2>
               )}
               {settings.storefrontContent.faq.description && (
-                <p className="text-muted-foreground max-w-2xl mx-auto">
+                <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
                   {settings.storefrontContent.faq.description}
                 </p>
               )}
             </div>
 
             {settings.storefrontContent.faq.items.length > 0 && (
-              <div className="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+              <div
+                className={`grid gap-5 max-w-5xl mx-auto ${
+                  settings.storefrontContent.faq.items.length % 3 === 0
+                    ? "md:grid-cols-3"
+                    : "md:grid-cols-2"
+                }`}
+              >
                 {settings.storefrontContent.faq.items.map((item) => (
-                  <div key={item.question} className="bg-muted/50 p-6 rounded-xl">
-                    <h3 className="text-sm font-semibold mb-3">{item.question}</h3>
-                    <p className="text-muted-foreground">{item.answer}</p>
+                  <div key={item.question} className="bg-card border border-border/80 p-6 rounded-2xl shadow-xs">
+                    <h3 className="text-sm font-bold text-foreground mb-2">{item.question}</h3>
+                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">{item.answer}</p>
                   </div>
                 ))}
               </div>
