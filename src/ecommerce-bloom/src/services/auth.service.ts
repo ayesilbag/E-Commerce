@@ -17,20 +17,10 @@ export interface LoginOptions {
 // Login
 export const login = async (
   credentials: LoginRequest,
-  options?: LoginOptions
+  _options?: LoginOptions
 ): Promise<AccessTokenResponse> => {
   try {
-    const rememberMe = options?.rememberMe ?? true;
-    const response = await apiClient.post<AccessTokenResponse>(
-      '/login',
-      credentials,
-      {
-        params: {
-          useCookies: true,
-          useSessionCookies: !rememberMe,
-        },
-      }
-    );
+    const response = await apiClient.post<AccessTokenResponse>('/login', credentials);
     return response.data;
   } catch (error) {
     throw new Error(handleApiError(error));

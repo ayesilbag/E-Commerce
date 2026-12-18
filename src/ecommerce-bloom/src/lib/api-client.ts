@@ -19,8 +19,15 @@ const apiClient: AxiosInstance = axios.create({
 const TOKEN_KEY = 'access_token';
 const REFRESH_TOKEN_KEY = 'refresh_token';
 
+const sanitizeStoredToken = (value: string | null): string | null => {
+  if (!value || value === 'undefined' || value === 'null') return null;
+  return value;
+};
+
 const readStoredToken = (key: string): string | null =>
-  sessionStorage.getItem(key) ?? localStorage.getItem(key) ?? null;
+  sanitizeStoredToken(sessionStorage.getItem(key)) ??
+  sanitizeStoredToken(localStorage.getItem(key)) ??
+  null;
 
 let _accessToken: string | null = readStoredToken(TOKEN_KEY);
 let _refreshToken: string | null = readStoredToken(REFRESH_TOKEN_KEY);
