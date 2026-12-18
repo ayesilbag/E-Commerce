@@ -1,11 +1,12 @@
-# Master'a merge (push) olunca üç siteyi derler ve Plesk'e FTPS ile yollar.
-# Cloudflare domainine FTP yapılmaz; secret'taki sunucu Plesk FTP host'u olmalı.
+# Master'a merge (push) olunca üç siteyi yayınlar.
+# Vitrinler FTPS. WebServer, IIS Web Deploy (WMSVC, port 8172).
+# WEBSERVER_FTP_SERVER Cloudflare alan adı olmamalı; Plesk sunucusunun IP'si olmalı.
 #
 # Repository secrets (Settings → Secrets and variables → Actions):
-#   WEBSERVER_FTP_SERVER, WEBSERVER_FTP_USERNAME, WEBSERVER_FTP_PASSWORD, WEBSERVER_FTP_DIR
+#   WEBSERVER_FTP_SERVER, WEBSERVER_FTP_USERNAME, WEBSERVER_FTP_PASSWORD
 #   TEDARIK_FTP_SERVER, TEDARIK_FTP_USERNAME, TEDARIK_FTP_PASSWORD, TEDARIK_FTP_DIR
 #   BIZDEN_FTP_SERVER, BIZDEN_FTP_USERNAME, BIZDEN_FTP_PASSWORD, BIZDEN_FTP_DIR
-# Plesk'te her alan adının FTP kullanıcısı için dizin genelde httpdocs/ olur.
+# Plesk'te vitrin FTP dizini genelde httpdocs/ olur.
 
 name: Deploy master
 
@@ -25,7 +26,7 @@ permissions:
 jobs:
   webserver:
     name: WebServer
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -35,49 +36,51 @@ jobs:
         with:
           global-json-file: global.json
 
-      - name: Publish
-        run: >
-          dotnet publish src/WebServer/WebServer.csproj
-          -c Release
-          -r win-x64
-          --self-contained false
-          -o publish/webserver
-          /p:DebugType=none
-          /p:DebugSymbols=false
-
-      - name: Check FTP secrets
-        id: ftp
-        env:
-          FTP_SERVER: ${{ secrets.WEBSERVER_FTP_SERVER }}
-          FTP_USERNAME: ${{ secrets.WEBSERVER_FTP_USERNAME }}
-          FTP_PASSWORD: ${{ secrets.WEBSERVER_FTP_PASSWORD }}
-          FTP_DIR: ${{ secrets.WEBSERVER_FTP_DIR }}
+      - name: Install Web Deploy
+        shell: pwsh
         run: |
-          if [ -z "$FTP_SERVER" ] || [ -z "$FTP_USERNAME" ] || [ -z "$FTP_PASSWORD" ] || [ -z "$FTP_DIR" ]; then
-            echo "WebServer FTP secrets eksik: WEBSERVER_FTP_SERVER, WEBSERVER_FTP_USERNAME, WEBSERVER_FTP_PASSWORD, WEBSERVER_FTP_DIR"
-            exit 1
-          fi
-          echo "dir=${FTP_DIR%/}/" >> "$GITHUB_OUTPUT"
+          $msdeploy = "${env:ProgramFiles}\IIS\Microsoft Web Deploy V3\msdeploy.exe"
+          if (-not (Test-Path $msdeploy)) {
+            Invoke-WebRequest -Uri "https://download.microsoft.com/download/0/1/D/01DC28EA-638C-4A22-A57B-4CEF97755C6C/WebDeploy_amd64_en-US.msi" -OutFile webdeploy.msi
+            Start-Process msiexec.exe -ArgumentList "/i webdeploy.msi ADDLOCAL=ALL /quiet /norestart" -Wait
+          }
+
+      - name: Check deploy secrets
+        shell: pwsh
+        env:
+          DEPLOY_SERVER: ${{ secrets.WEBSERVER_FTP_SERVER }}
+          DEPLOY_USERNAME: ${{ secrets.WEBSERVER_FTP_USERNAME }}
+          DEPLOY_PASSWORD: ${{ secrets.WEBSERVER_FTP_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:DEPLOY_SERVER) -or [string]::IsNullOrWhiteSpace($env:DEPLOY_USERNAME) -or [string]::IsNullOrWhiteSpace($env:DEPLOY_PASSWORD)) {
+            throw "WebServer secrets eksik: WEBSERVER_FTP_SERVER, WEBSERVER_FTP_USERNAME, WEBSERVER_FTP_PASSWORD"
+          }
 
       - name: Deploy WebServer
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.WEBSERVER_FTP_SERVER }}
-          username: ${{ secrets.WEBSERVER_FTP_USERNAME }}
-          password: ${{ secrets.WEBSERVER_FTP_PASSWORD }}
-          protocol: ftps
-          port: 21
-          security: loose
-          timeout: 120000
-          local-dir: publish/webserver/
-          server-dir: ${{ steps.ftp.outputs.dir }}
-          exclude: |
-            **/.git*
-            **/.git*/**
-            **/appsettings.json
-            **/appsettings.*.json
-            **/uploads/**
-            **/*.pdb
+        shell: pwsh
+        env:
+          DEPLOY_PASSWORD: ${{ secrets.WEBSERVER_FTP_PASSWORD }}
+        run: |
+          $server = "${{ secrets.WEBSERVER_FTP_SERVER }}".Trim()
+          $server = $server -replace '^https?://', ''
+          $server = $server.TrimEnd('/')
+          dotnet publish src/WebServer/WebServer.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained false `
+            /p:DebugType=none `
+            /p:DebugSymbols=false `
+            /p:WebPublishMethod=MSDeploy `
+            /p:MSDeployServiceURL="https://${server}:8172/msdeploy.axd" `
+            /p:DeployIisAppPath=e-commerce.digitalep.net `
+            /p:UserName="${{ secrets.WEBSERVER_FTP_USERNAME }}" `
+            /p:Password="$env:DEPLOY_PASSWORD" `
+            /p:AllowUntrustedCertificate=true `
+            /p:SkipExtraFilesOnServer=true `
+            /p:MSDeployPublishMethod=WMSVC `
+            /p:EnableMsDeployAppOffline=true `
+            /p:EnableMSDeployBackup=true `
+            /p:ExcludeFilesFromDeployment="appsettings.json;appsettings.Development.json;appsettings.Production.json"
 
   storefronts:
     name: Build storefronts
