@@ -11,9 +11,12 @@ import ImageLightbox from "@/components/ImageLightbox";
 import RecentlyViewedSection from "@/components/RecentlyViewedSection";
 import { ProductDetailSkeleton } from "@/components/PageSkeletons";
 import { recordRecentlyViewed } from "@/lib/recently-viewed";
-import { useCart } from "@/contexts/CartContext";
+import { useCart } from "@/contexts/CartContext";
+import { useAuth } from "@/contexts/AuthContext";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { useWishlist } from "@/contexts/WishlistContext";
-import { getProduct, getProductReviews, getProducts } from "@/services/products.service";
+import { createReview, getProduct, getProductReviews, getProducts } from "@/services/products.service";
 import { cleanProductTitle, getImageUrl } from "@/lib/product-utils";
 import { formatCategoryName, toSeoSlug } from "@/lib/category-utils";
 import type { Product, Review } from "@/types";
@@ -47,7 +50,14 @@ import {
 const ProductDetail = () => {
   const { id } = useParams<{ id: string }>();
   const productUi = useAppPagesUi()?.product;
-  const { addToCart } = useCart();
+  const { addToCart } = useCart();
+  const { isAuthenticated } = useAuth();
+  const [showReviewForm, setShowReviewForm] = useState(false);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewHoverRating, setReviewHoverRating] = useState(0);
+  const [reviewTitle, setReviewTitle] = useState("");
+  const [reviewComment, setReviewComment] = useState("");
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
 
   const [product, setProduct] = useState<Product | null>(null);
@@ -110,8 +120,15 @@ const ProductDetail = () => {
           if (firstVariant.color) setSelectedColor(firstVariant.color);
         }
 
-        const reviewsData = await getProductReviews(id, { page: 1, limit: 10 });
-        setReviews(reviewsData.items);
+        const reviewsData = await getProductReviews(id, { page: 1, limit: 10 });
+        setReviews(reviewsData.items);
+        if (reviewsData.items.length > 0 && (!productData.rating || productData.rating <= 0)) {
+          const avg =
+            reviewsData.items.reduce((sum, r) => sum + r.rating, 0) / reviewsData.items.length;
+          setProduct((prev) =>
+            prev ? { ...prev, rating: Number(avg.toFixed(1)), reviewCount: reviewsData.items.length } : prev
+          );
+        }
 
         const similarData = await getProducts({
           category: productData.category,
@@ -791,16 +808,148 @@ const ProductDetail = () => {
                           })}
                         </div>
 
-                        {writeReviewButton && (
-                          <Button className="btn-gradient w-full mt-4 md:mt-6 text-sm">
-                            {writeReviewButton}
-                          </Button>
+                        {writeReviewButton && (
+                          <Button
+                            type="button"
+                            onClick={() => setShowReviewForm((prev) => !prev)}
+                            className="btn-gradient w-full mt-4 md:mt-6 text-sm"
+                          >
+                            {showReviewForm ? "Vazgeç" : writeReviewButton}
+                          </Button>
                         )}
                       </div>
                     </div>
 
-                    <div className="md:w-2/3">
-                      <div className="space-y-4 md:space-y-6">
+                    <div className="md:w-2/3">
+                      {showReviewForm && (
+                        <div className="mb-6 rounded-2xl border border-border bg-card p-5 shadow-xs">
+                          {!isAuthenticated ? (
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                              <div>
+                                <p className="text-sm font-bold text-foreground">Yorum yazmak için giriş yapın</p>
+                                <p className="text-xs text-muted-foreground mt-0.5">
+                                  Ürün hakkında değerlendirme paylaşabilmek için hesabınıza giriş yapmanız gerekir.
+                                </p>
+                              </div>
+                              <Button asChild size="sm" className="rounded-full bg-primary text-primary-foreground px-5 shrink-0">
+                                <Link to="/login">Giriş Yap</Link>
+                              </Button>
+                            </div>
+                          ) : (
+                            <form
+                              onSubmit={async (e) => {
+                                e.preventDefault();
+                                if (!product || !reviewComment.trim()) {
+                                  toast.error("Lütfen yorumunuzu yazın.");
+                                  return;
+                                }
+                                setIsSubmittingReview(true);
+                                try {
+                                  await createReview(product.id, {
+                                    rating: reviewRating,
+                                    title: reviewTitle.trim() || `${reviewRating} Yıldız Değerlendirme`,
+                                    comment: reviewComment.trim(),
+                                  });
+                                  toast.success("Yorumunuz başarıyla eklendi!");
+                                  setReviewTitle("");
+                                  setReviewComment("");
+                                  setReviewRating(5);
+                                  setShowReviewForm(false);
+                                  const refreshed = await getProductReviews(product.id, { page: 1, limit: 20 });
+                                  setReviews(refreshed.items);
+                                  if (refreshed.items.length > 0) {
+                                    const avg =
+                                      refreshed.items.reduce((sum, r) => sum + r.rating, 0) /
+                                      refreshed.items.length;
+                                    setProduct((prev) =>
+                                      prev
+                                        ? { ...prev, rating: Number(avg.toFixed(1)), reviewCount: refreshed.items.length }
+                                        : prev
+                                    );
+                                  }
+                                } catch (err) {
+                                  toast.error(err instanceof Error ? err.message : "Yorum eklenemedi.");
+                                } finally {
+                                  setIsSubmittingReview(false);
+                                }
+                              }}
+                              className="space-y-4"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <h3 className="text-sm font-bold text-foreground">Ürünü Değerlendir</h3>
+                                <div className="flex items-center gap-1">
+                                  {[1, 2, 3, 4, 5].map((star) => (
+                                    <button
+                                      key={star}
+                                      type="button"
+                                      onMouseEnter={() => setReviewHoverRating(star)}
+                                      onMouseLeave={() => setReviewHoverRating(0)}
+                                      onClick={() => setReviewRating(star)}
+                                      aria-label={`${star} yıldız`}
+                                      className="p-0.5 transition-transform hover:scale-110"
+                                    >
+                                      <Star
+                                        size={20}
+                                        className={
+                                          star <= (reviewHoverRating || reviewRating)
+                                            ? "fill-amber-400 text-amber-400"
+                                            : "text-muted-foreground/40"
+                                        }
+                                      />
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+
+                              <Input
+                                value={reviewTitle}
+                                onChange={(e) => setReviewTitle(e.target.value)}
+                                placeholder="Başlık (isteğe bağlı, örn: Çok memnun kaldım)"
+                                maxLength={100}
+                              />
+
+                              <Textarea
+                                value={reviewComment}
+                                onChange={(e) => setReviewComment(e.target.value)}
+                                placeholder="Ürün hakkındaki deneyiminizi yazın..."
+                                rows={3}
+                                required
+                                maxLength={1000}
+                              />
+
+                              <div className="flex items-center justify-end gap-2">
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => setShowReviewForm(false)}
+                                  className="rounded-full"
+                                >
+                                  Vazgeç
+                                </Button>
+                                <Button
+                                  type="submit"
+                                  size="sm"
+                                  disabled={isSubmittingReview}
+                                  className="rounded-full bg-primary hover:opacity-90 text-primary-foreground px-5"
+                                >
+                                  {isSubmittingReview ? "Gönderiliyor..." : "Yorumu Gönder"}
+                                </Button>
+                              </div>
+                            </form>
+                          )}
+                        </div>
+                      )}
+
+                      <div className="space-y-4 md:space-y-6">
+                        {reviews.length === 0 && !showReviewForm && (
+                          <div className="rounded-2xl border border-dashed border-border bg-muted/30 p-6 text-center">
+                            <p className="text-sm font-medium text-foreground">Henüz değerlendirme yapılmamış.</p>
+                            <p className="text-xs text-muted-foreground mt-1">
+                              Bu ürün hakkında ilk yorumu siz yazabilirsiniz.
+                            </p>
+                          </div>
+                        )}
                         {reviews.map((review) => (
                           <div key={review.id} className="border-b pb-4 md:pb-6 last:border-b-0">
                             <div className="flex items-start gap-3 md:gap-4">

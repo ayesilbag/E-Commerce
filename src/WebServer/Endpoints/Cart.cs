@@ -76,11 +76,24 @@ public class Cart : EndpointGroupBase
         if (product is null)
             return Results.NotFound(new { success = false, error = new { code = "PRODUCT_NOT_FOUND", message = "Ürün bulunamadı" } });
 
+        if (request.Quantity < 1)
+            return Results.BadRequest(new { success = false, message = "Geçersiz adet" });
+
+        if (!product.IsActive || product.Stock <= 0)
+            return Results.BadRequest(new { success = false, error = new { code = "OUT_OF_STOCK", message = "Bu ürün şu anda stokta yok." }, message = "Bu ürün şu anda stokta yok." });
+
         // Check if item already exists in cart
         var existingItem = cart.Items.FirstOrDefault(i => i.ProductId == request.ProductId);
+        var requestedTotal = (existingItem?.Quantity ?? 0) + request.Quantity;
+        if (requestedTotal > product.Stock)
+        {
+            var msg = $"Stokta yalnızca {product.Stock} adet bulunmaktadır.";
+            return Results.BadRequest(new { success = false, error = new { code = "INSUFFICIENT_STOCK", message = msg, availableStock = product.Stock }, message = msg });
+        }
+
         if (existingItem != null)
         {
-            existingItem.Quantity += request.Quantity;
+            existingItem.Quantity = requestedTotal;
         }
         else
         {
@@ -168,6 +181,20 @@ public class Cart : EndpointGroupBase
         var item = cart.Items.FirstOrDefault(x => x.ProductId == productId);
         if (item is null)
             return Results.NotFound(new { success = false, error = new { code = "ITEM_NOT_FOUND", message = "Ürün bulunamadı" } });
+
+        if (request.Quantity < 1)
+            return Results.BadRequest(new { success = false, message = "Adet en az 1 olmalıdır." });
+
+        var product = await context.Products
+            .FirstOrDefaultAsync(p => p.Id == productId, cancellationToken);
+        if (product is null || !product.IsActive || product.Stock <= 0)
+            return Results.BadRequest(new { success = false, error = new { code = "OUT_OF_STOCK", message = "Bu ürün şu anda stokta yok." }, message = "Bu ürün şu anda stokta yok." });
+
+        if (request.Quantity > product.Stock)
+        {
+            var msg = $"Stokta yalnızca {product.Stock} adet bulunmaktadır.";
+            return Results.BadRequest(new { success = false, error = new { code = "INSUFFICIENT_STOCK", message = msg, availableStock = product.Stock }, message = msg });
+        }
 
         item.Quantity = request.Quantity;
         cart.Subtotal = cart.Items.Sum(i =>
@@ -325,6 +352,7 @@ public class Cart : EndpointGroupBase
                 ProductName = product?.Name ?? "",
                 ProductImage = product?.Image ?? "",
                 Quantity = item.Quantity,
+                Stock = product?.Stock ?? 0,
                 Price = product?.Price ?? 0,
                 Subtotal = (product?.Price ?? 0) * item.Quantity,
                 SelectedVariant = (item.VariantColor != null || item.VariantSize != null) ? new CartItemVariantDto

@@ -192,8 +192,20 @@ const CartSidebar = ({ open, onClose }: CartSidebarProps) => {
                             onClick={() =>
                               item.product?.id && updateQuantity(item.product.id, item.quantity + 1)
                             }
+                            disabled={
+                              typeof item.product?.stock === "number" &&
+                              item.product.stock > 0 &&
+                              item.quantity >= item.product.stock
+                            }
                             aria-label="Artır"
-                            className="w-6 h-6 rounded-full flex items-center justify-center text-foreground hover:bg-muted transition-colors"
+                            title={
+                              typeof item.product?.stock === "number" &&
+                              item.product.stock > 0 &&
+                              item.quantity >= item.product.stock
+                                ? `Stokta en fazla ${item.product.stock} adet var`
+                                : "Artır"
+                            }
+                            className="w-6 h-6 rounded-full flex items-center justify-center text-foreground hover:bg-muted disabled:opacity-35 transition-colors"
                           >
                             <Plus className="h-3 w-3" />
                           </button>

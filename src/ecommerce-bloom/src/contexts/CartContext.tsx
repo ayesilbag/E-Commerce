@@ -39,6 +39,7 @@ const convertApiCart = (apiCart: any): CartItem[] =>
       name: item.productName,
       image: item.productImage,
       price: item.price,
+      stock: typeof item.stock === "number" ? item.stock : undefined,
     } as Product,
     quantity: item.quantity,
   }));
@@ -129,6 +130,23 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
   }, [isAuthenticated]);
 
   const addToCart = async (product: Product, quantity = 1) => {
+    const availableStock = typeof product.stock === "number" ? product.stock : undefined;
+    if (availableStock !== undefined) {
+      if (availableStock <= 0) {
+        toast.error("Stokta yok", {
+          description: `"${product.name}" şu anda stokta bulunmamaktadır.`,
+        });
+        return;
+      }
+      const existingQty = cartItems.find((item) => item.product?.id === product.id)?.quantity ?? 0;
+      if (existingQty + quantity > availableStock) {
+        toast.error("Yetersiz stok", {
+          description: `Stokta yalnızca ${availableStock} adet bulunmaktadır.`,
+        });
+        return;
+      }
+    }
+
     const token = getToken();
 
     if (token) {
@@ -200,6 +218,16 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
 
   const updateQuantity = async (productId: string, quantity: number) => {
     if (quantity < 1) return;
+
+    const currentItem = cartItems.find((item) => item.product?.id === productId);
+    const availableStock =
+      typeof currentItem?.product?.stock === "number" ? currentItem.product.stock : undefined;
+    if (availableStock !== undefined && availableStock > 0 && quantity > availableStock) {
+      toast.error("Yetersiz stok", {
+        description: `Stokta yalnızca ${availableStock} adet bulunmaktadır.`,
+      });
+      return;
+    }
 
     const token = getToken();
 
