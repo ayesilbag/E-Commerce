@@ -29,24 +29,26 @@ export default defineConfig(() => ({
         changeOrigin: true,
         secure: false,
       },
-      // Auth endpoints (without /api prefix)
+      // Auth endpoints (without /api prefix) — GET text/html navigations serve SPA index.html
       "/login": {
         target: DEV_API_TARGET,
         changeOrigin: true,
         secure: false,
-        configure: (proxy, _options) => {
-          proxy.on('error', (err, _req, _res) => {
-            console.log('[PROXY ERROR] login:', err.message);
-          });
-          proxy.on('proxyReq', (proxyReq, req, _res) => {
-            console.log(`[PROXY] ${req.method} ${req.url} -> ${_options.target}${req.url}`);
-          });
+        bypass: (req) => {
+          if (req.method === "GET" && req.headers.accept?.includes("text/html")) {
+            return "/index.html";
+          }
         },
       },
       "/register": {
         target: DEV_API_TARGET,
         changeOrigin: true,
         secure: false,
+        bypass: (req) => {
+          if (req.method === "GET" && req.headers.accept?.includes("text/html")) {
+            return "/index.html";
+          }
+        },
       },
       "/refresh": {
         target: DEV_API_TARGET,

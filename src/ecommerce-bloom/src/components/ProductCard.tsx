@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Product } from "@/types";
 import { cleanProductSnippet, cleanProductTitle, getImageUrl } from "@/lib/product-utils";
+import { getProductReviews } from "@/services/products.service";
 import { Button } from "@/components/ui/button";
 import { Eye, Heart, Loader2, Scale, ShoppingBag, Star } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -10,6 +11,38 @@ import { useCompare } from "@/contexts/CompareContext";
 import { toast } from "sonner";
 import { uiLabel, useAppPagesUi } from "@/hooks/useAppPagesUi";
 import QuickViewModal from "./QuickViewModal";
+
+type RatingSummary = { rating: number; reviewCount: number };
+const ratingCache = new Map<string, RatingSummary>();
+const ratingInFlight = new Map<string, Promise<RatingSummary>>();
+
+function fetchCachedRating(productId: string): Promise<RatingSummary> {
+  const cached = ratingCache.get(productId);
+  if (cached) return Promise.resolve(cached);
+  const existing = ratingInFlight.get(productId);
+  if (existing) return existing;
+
+  const req = getProductReviews(productId, { page: 1, limit: 20 })
+    .then((res) => {
+      const items = res.items ?? [];
+      const summary: RatingSummary =
+        items.length > 0
+          ? {
+              rating: Number((items.reduce((s, r) => s + r.rating, 0) / items.length).toFixed(1)),
+              reviewCount: res.total || items.length,
+            }
+          : { rating: 0, reviewCount: 0 };
+      ratingCache.set(productId, summary);
+      return summary;
+    })
+    .catch(() => ({ rating: 0, reviewCount: 0 }))
+    .finally(() => {
+      ratingInFlight.delete(productId);
+    });
+
+  ratingInFlight.set(productId, req);
+  return req;
+}
 
 interface ProductCardProps {
   product: Product;
@@ -23,7 +56,27 @@ const ProductCard = ({ product, layout = "grid" }: ProductCardProps) => {
   const inCompare = isInCompare(product.id);
   const [isAdding, setIsAdding] = useState(false);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
+  const [liveRating, setLiveRating] = useState<RatingSummary>(() => {
+    if (product.rating > 0) {
+      return { rating: product.rating, reviewCount: product.reviewCount || 0 };
+    }
+    return ratingCache.get(product.id) ?? { rating: 0, reviewCount: 0 };
+  });
   const productUi = useAppPagesUi()?.product;
+
+  useEffect(() => {
+    if (product.rating > 0) {
+      setLiveRating({ rating: product.rating, reviewCount: product.reviewCount || 0 });
+      return;
+    }
+    let active = true;
+    fetchCachedRating(product.id).then((summary) => {
+      if (active) setLiveRating(summary);
+    });
+    return () => {
+      active = false;
+    };
+  }, [product.id, product.rating, product.reviewCount]);
 
   const addToCartLabel = uiLabel(productUi?.cardAddToCartButton);
   const addToCartSubmitting = uiLabel(productUi?.cardAddToCartSubmitting);
@@ -103,12 +156,19 @@ const ProductCard = ({ product, layout = "grid" }: ProductCardProps) => {
 
           {/* Orta: Başlık, Puan, Açıklama */}
           <div className="flex-1 min-w-0 flex flex-col justify-center">
-            <div className="flex items-center gap-2 mb-1.5">
-              <div className="inline-flex items-center gap-1 bg-muted/80 px-2 py-0.5 rounded-full">
-                <Star size={11} className="fill-amber-400 text-amber-400" />
-                <span className="text-[11px] font-semibold text-foreground">{product.rating || "5.0"}</span>
+            {liveRating.rating > 0 && (
+              <div className="flex items-center gap-2 mb-1.5">
+                <div className="inline-flex items-center gap-1 bg-muted/80 px-2 py-0.5 rounded-full">
+                  <Star size={11} className="fill-amber-400 text-amber-400" />
+                  <span className="text-[11px] font-semibold text-foreground">
+                    {liveRating.rating.toFixed(1)}
+                  </span>
+                  {liveRating.reviewCount > 0 && (
+                    <span className="text-[10px] text-muted-foreground">({liveRating.reviewCount})</span>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
 
             <h3 className="font-bold text-foreground text-sm sm:text-base leading-snug line-clamp-2 mb-1.5 group-hover:text-primary transition-colors">
               {displayTitle}
@@ -294,24 +354,33 @@ const ProductCard = ({ product, layout = "grid" }: ProductCardProps) => {
 
       {/* İçerik */}
       <div className="pt-3 px-1.5 pb-1 flex flex-col flex-1">
-        <div className="flex items-center justify-between gap-2 mb-1.5">
-          <div className="flex items-center gap-1.5">
-            <div className="inline-flex items-center gap-1 bg-muted/80 px-2 py-0.5 rounded-full">
-              <Star size={11} className="fill-amber-400 text-amber-400" />
-              <span className="text-[11px] font-semibold text-foreground">{product.rating || "5.0"}</span>
+        {liveRating.rating > 0 || isLowStock || (product.originalPrice && product.originalPrice > product.price) ? (
+          <div className="flex items-center justify-between gap-2 mb-1.5">
+            <div className="flex items-center gap-1.5">
+              {liveRating.rating > 0 && (
+                <div className="inline-flex items-center gap-1 bg-muted/80 px-2 py-0.5 rounded-full">
+                  <Star size={11} className="fill-amber-400 text-amber-400" />
+                  <span className="text-[11px] font-semibold text-foreground">
+                    {liveRating.rating.toFixed(1)}
+                  </span>
+                  {liveRating.reviewCount > 0 && (
+                    <span className="text-[10px] text-muted-foreground">({liveRating.reviewCount})</span>
+                  )}
+                </div>
+              )}
+              {isLowStock && (
+                <span className="text-[10px] font-bold text-amber-700 bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300 px-1.5 py-0.5 rounded-full">
+                  Son {product.stock} adet
+                </span>
+              )}
             </div>
-            {isLowStock && (
-              <span className="text-[10px] font-bold text-amber-700 bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300 px-1.5 py-0.5 rounded-full">
-                Son {product.stock} adet
+            {product.originalPrice && product.originalPrice > product.price && (
+              <span className="text-[11px] text-muted-foreground line-through">
+                ₺{product.originalPrice.toFixed(2)}
               </span>
             )}
           </div>
-          {product.originalPrice && product.originalPrice > product.price && (
-            <span className="text-[11px] text-muted-foreground line-through">
-              ₺{product.originalPrice.toFixed(2)}
-            </span>
-          )}
-        </div>
+        ) : null}
 
         <h3 className="font-bold text-foreground text-sm leading-snug line-clamp-2 mb-1 group-hover:text-primary transition-colors">
           {displayTitle}

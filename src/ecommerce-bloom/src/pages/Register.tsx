@@ -76,12 +76,10 @@ const Register = () => {
 
       navigate("/login");
     } catch (error) {
-      const errorTitle = uiLabel(auth?.registerErrorTitle);
-      if (errorTitle) {
-        const errorMessage =
-          error instanceof Error ? error.message : uiLabel(auth?.registerErrorFallback);
-        toast.error(errorTitle, { description: errorMessage });
-      }
+      const errorTitle = uiLabel(auth?.registerErrorTitle) || "Kayıt başarısız";
+      const errorMessage =
+        error instanceof Error ? error.message : uiLabel(auth?.registerErrorFallback) || "Kayıt sırasında bir hata oluştu.";
+      toast.error(errorTitle, { description: errorMessage });
     } finally {
       setIsLoading(false);
     }
@@ -156,6 +154,9 @@ const Register = () => {
                       {showPassword ? <EyeOff size={14} className="xs:size-[16px] md:size-[18px]" /> : <Eye size={14} className="xs:size-[16px] md:size-[18px]" />}
                     </button>
                   </div>
+                  <p className="text-[11px] text-muted-foreground leading-snug">
+                    En az 6 karakter; 1 büyük harf, 1 küçük harf, 1 rakam ve 1 özel karakter (örn. <span className="font-mono">!</span>, <span className="font-mono">.</span>, <span className="font-mono">@</span>) içermelidir.
+                  </p>
                 </div>
               )}
 

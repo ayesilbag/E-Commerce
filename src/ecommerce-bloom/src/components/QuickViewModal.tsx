@@ -110,10 +110,15 @@ const QuickViewModal = ({ product, open, onOpenChange }: QuickViewModalProps) =>
                     {product.category}
                   </span>
                 )}
-                <div className="inline-flex items-center gap-1 bg-muted px-2 py-0.5 rounded-full">
-                  <Star size={12} className="fill-amber-400 text-amber-400" />
-                  <span className="text-xs font-semibold">{product.rating || "5.0"}</span>
-                </div>
+                {product.rating > 0 && (
+                  <div className="inline-flex items-center gap-1 bg-muted px-2 py-0.5 rounded-full">
+                    <Star size={12} className="fill-amber-400 text-amber-400" />
+                    <span className="text-xs font-semibold">{product.rating.toFixed(1)}</span>
+                    {product.reviewCount > 0 && (
+                      <span className="text-[11px] text-muted-foreground">({product.reviewCount})</span>
+                    )}
+                  </div>
+                )}
               </div>
 
               <h2 className="text-lg sm:text-xl font-extrabold text-foreground tracking-tight leading-snug mb-3">

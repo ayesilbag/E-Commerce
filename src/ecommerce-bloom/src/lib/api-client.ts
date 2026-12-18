@@ -62,8 +62,14 @@ apiClient.interceptors.response.use(
   async (error: AxiosError) => {
     const originalRequest = error.config as AxiosRequestConfig & { _retry?: boolean };
 
-    // If 401 error and not already retrying
-    if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
+    // If 401 error and not already retrying (skip auth endpoints like /login, /register, /refresh)
+    const reqUrl = originalRequest?.url || '';
+    const isAuthEndpoint =
+      reqUrl.startsWith('/login') ||
+      reqUrl.startsWith('/register') ||
+      reqUrl.startsWith('/refresh');
+
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry && !isAuthEndpoint) {
       originalRequest._retry = true;
 
       try {
@@ -106,17 +112,53 @@ apiClient.interceptors.response.use(
 );
 
 // Helper function to handle API errors
+const IDENTITY_ERROR_MAP: Record<string, string> = {
+  PasswordTooShort: 'Şifre en az 6 karakter olmalıdır.',
+  PasswordRequiresNonAlphanumeric: 'Şifre en az 1 özel karakter (!, @, #, . vb.) içermelidir.',
+  PasswordRequiresDigit: 'Şifre en az 1 rakam (0-9) içermelidir.',
+  PasswordRequiresLower: 'Şifre en az 1 küçük harf (a-z) içermelidir.',
+  PasswordRequiresUpper: 'Şifre en az 1 büyük harf (A-Z) içermelidir.',
+  DuplicateUserName: 'Bu e-posta adresi zaten kayıtlı. Giriş yapmayı deneyin.',
+  DuplicateEmail: 'Bu e-posta adresi zaten kayıtlı. Giriş yapmayı deneyin.',
+  InvalidEmail: 'Geçerli bir e-posta adresi girin.',
+};
+
 export const handleApiError = (error: unknown): string => {
   if (axios.isAxiosError(error)) {
     if (error.response) {
       // Server responded with error status
-      const data = error.response.data as { detail?: string; title?: string; message?: string };
+      const data = error.response.data as {
+        detail?: string;
+        title?: string;
+        message?: string;
+        errors?: Record<string, string[]>;
+      };
       console.error('API Error Response:', {
         status: error.response.status,
         data: error.response.data,
         url: error.config?.url
       });
-      return data.detail || data.title || data.message || `Sunucu hatası: ${error.response.status}`;
+
+      if (data?.errors && typeof data.errors === 'object') {
+        const translated = Object.entries(data.errors)
+          .map(([code, msgs]) => IDENTITY_ERROR_MAP[code] || msgs?.[0] || code)
+          .filter(Boolean);
+        if (translated.length > 0) {
+          return translated.join(' ');
+        }
+      }
+
+      if (error.response.status === 401 && data?.detail === 'Failed') {
+        return 'E-posta adresi veya şifre hatalı.';
+      }
+      if (error.response.status === 401 && data?.detail === 'NotAllowed') {
+        return 'Giriş izni yok. E-posta doğrulamanızı kontrol edin.';
+      }
+      if (error.response.status === 401 && data?.detail === 'LockedOut') {
+        return 'Çok fazla hatalı deneme nedeniyle hesabınız geçici olarak kilitlendi.';
+      }
+
+      return data.message || data.detail || data.title || `Sunucu hatası: ${error.response.status}`;
     } else if (error.request) {
       // Request made but no response received
       console.error('API Error - No Response:', {
