@@ -71,8 +71,9 @@ Aşağıdaki şablonu kopyalayıp ihtiyaca göre genişletin. `checkout.cities` 
     "subtotalLabel": "Ara Toplam",
     "shippingNote": "Kargo ve vergiler ödeme sırasında hesaplanır.",
     "checkoutButton": "Ödemeye Geç",
-    "loginRequiredNote": "Ödemeye geçmek için giriş yapmanız gerekiyor",
-    "loginAndContinueButton": "Giriş Yap ve Devam Et"
+    "loginRequiredNote": "Ödemeye geçmek için giriş yapabilir veya misafir olarak devam edebilirsiniz",
+    "loginAndContinueButton": "Giriş Yap ve Devam Et",
+    "guestCheckoutButton": "Giriş Yapmadan Devam Et"
   },
   "wishlist": {
     "sidebarTitlePrefix": "Favorilerim",

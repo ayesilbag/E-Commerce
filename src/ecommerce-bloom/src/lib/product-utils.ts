@@ -9,8 +9,12 @@ export const getApiOrigin = () =>
   getApiBaseUrl().replace(/\/api\/?$/, '') ||
   (import.meta.env.DEV ? '' : 'https://e-commerce.digitalep.net');
 
+export const PLACEHOLDER_IMAGE = '/placeholder.svg';
+
 export const getImageUrl = (path: string | undefined): string => {
-  if (!path) return '/placeholder.svg';
+  if (!path || path === PLACEHOLDER_IMAGE || path.endsWith(PLACEHOLDER_IMAGE)) {
+    return PLACEHOLDER_IMAGE;
+  }
   if (path.startsWith('http://') || path.startsWith('https://')) return path;
   if (path.startsWith('/')) {
     const origin = getApiOrigin();
@@ -32,7 +36,7 @@ export const normalizeProduct = (product: Record<string, unknown>): Product => {
   }
 
   if (images.length === 0) {
-    images = ['/placeholder.svg'];
+    images = [PLACEHOLDER_IMAGE];
   }
 
   const normalizedImages = images.map((img) => getImageUrl(img));
@@ -66,6 +70,6 @@ export const normalizeProduct = (product: Record<string, unknown>): Product => {
 };
 
 export const getCategoryImageUrl = (image: string | undefined): string => {
-  if (!image) return '/placeholder.svg';
+  if (!image) return PLACEHOLDER_IMAGE;
   return getImageUrl(image);
 };

@@ -23,8 +23,7 @@ internal static class SiteSettingsAppPagesUiFactory
             ui.Auth ??= new AuthUiDto();
             ui.Auth.LoginSubtitle = "Kurumsal hesabınızla giriş yapın";
             ui.Auth.RegisterSubtitle = "Kurumsal alışveriş için hesap oluşturun";
-            ui.Auth.RegisterKvkkConsentText =
-                "KVKK aydınlatma metnini, Gizlilik Sözleşmesini ve Mesafeli Satış Sözleşmesini okudum, kabul ediyorum.";
+            ApplyRegisterConsentDefaults(ui.Auth);
 
             ui.Shop ??= new ShopUiDto();
             ui.Shop.SearchPlaceholder = "Ürün, SKU veya kategori ara…";
@@ -36,6 +35,7 @@ internal static class SiteSettingsAppPagesUiFactory
             ui.Checkout ??= new CheckoutUiDto();
             ui.Checkout.OrderSummaryTitle = "Sipariş Özeti";
             ui.Checkout.ContinueToPaymentButton = "Siparişi Onayla ve Öde";
+            ApplyPaymentKvkkDefaults(ui.Checkout);
 
             ui.Orders ??= new OrdersUiDto();
             ui.Orders.PageSubtitle = "Kurumsal siparişlerinizi buradan takip edebilirsiniz";
@@ -45,11 +45,37 @@ internal static class SiteSettingsAppPagesUiFactory
             ui.Auth ??= new AuthUiDto();
             ui.Auth.LoginSubtitle = "Alışverişe devam etmek için bilgilerinizi girin";
             ui.Auth.RegisterSubtitle = "E-posta ve şifre ile kaydolun";
-            ui.Auth.RegisterKvkkConsentText =
-                "KVKK metnini ve Mesafeli Satış Sözleşmesini okudum ve kabul ediyorum.";
+            ApplyRegisterConsentDefaults(ui.Auth);
+
+            ui.Checkout ??= new CheckoutUiDto();
+            ApplyPaymentKvkkDefaults(ui.Checkout);
         }
 
         return ui;
+    }
+
+    private static void ApplyRegisterConsentDefaults(AuthUiDto auth)
+    {
+        auth.RegisterFirstNameLabel = "Ad";
+        auth.RegisterLastNameLabel = "Soyad";
+        auth.RegisterPasswordConfirmLabel = "Şifre Tekrarı";
+        auth.RegisterPasswordConfirmPlaceholder = "Şifrenizi tekrar girin";
+        auth.RegisterKvkkLinkLabel = "Kişisel Verilerin Korunması";
+        auth.RegisterKvkkConsentSuffix = "metnini okudum ve kabul ediyorum.";
+        auth.RegisterMarketingConsentPrefix = "Kampanyalardan haberdar olmak için";
+        auth.RegisterMarketingLinkLabel = "elektronik ileti";
+        auth.RegisterMarketingConsentSuffix = "almak istiyorum.";
+        auth.RegisterKvkkRequiredMessage = "Kayıt olmak için kişisel verilerin korunması metnini kabul etmelisiniz.";
+        auth.RegisterPasswordMismatchMessage = "Şifreler eşleşmiyor.";
+        auth.RegisterTurnstileRequiredMessage = "Lütfen insan doğrulamasını tamamlayın.";
+        auth.RegisterButtonLabel = "Üye Ol";
+    }
+
+    private static void ApplyPaymentKvkkDefaults(CheckoutUiDto checkout)
+    {
+        checkout.PaymentKvkkNoticePrefix = "Ödeme işlemine devam ederek";
+        checkout.PaymentKvkkNoticeLinkLabel = "KVKK Aydınlatma Metni";
+        checkout.PaymentKvkkNoticeSuffix = "'ni okuduğumu ve anladığımı kabul ediyorum.";
     }
 
     private static AppPagesUiDto CloneBase()

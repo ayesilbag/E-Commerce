@@ -99,11 +99,55 @@
 }
 
 .section-padding {
-  @apply py-10 md:py-14;
+  @apply py-8 md:py-12 lg:py-14;
 }
 
 .container-custom {
-  @apply container max-w-7xl mx-auto px-4 md:px-6;
+  @apply w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+}
+
+.page-main {
+  @apply flex-1;
+}
+
+.page-main-padded {
+  @apply flex-1 py-6 md:py-8 lg:py-10 px-4 sm:px-6 lg:px-8;
+}
+
+.page-main-auth {
+  @apply flex-1 flex items-center justify-center py-8 md:py-12 px-4 sm:px-6 lg:px-8;
+}
+
+.page-section {
+  @apply py-8 md:py-12 lg:py-14;
+}
+
+.content-wide {
+  @apply w-full max-w-7xl mx-auto;
+}
+
+.content-medium {
+  @apply w-full max-w-6xl mx-auto;
+}
+
+.content-narrow {
+  @apply w-full max-w-4xl mx-auto;
+}
+
+.content-form {
+  @apply w-full max-w-md mx-auto;
+}
+
+.mobile-bar-offset {
+  @apply pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-0;
+}
+
+.mobile-action-bar {
+  @apply lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/90 shadow-[0_-8px_30px_rgba(0,0,0,0.08)];
+}
+
+.mobile-action-bar-inner {
+  @apply max-w-7xl mx-auto px-4 sm:px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))];
 }
 
 /* Admin-managed legal page HTML content */

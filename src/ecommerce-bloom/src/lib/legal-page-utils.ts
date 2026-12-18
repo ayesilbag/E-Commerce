@@ -14,6 +14,7 @@ const TITLE_FIELDS: Record<LegalSlug, keyof PaymentCompliance> = {
   'teslimat-ve-iade': 'deliveryReturnsPageTitle',
   gizlilik: 'privacyPolicyPageTitle',
   'mesafeli-satis': 'distanceSellingAgreementPageTitle',
+  'kisisel-verilerin-korunmasi': 'kvkkPageTitle',
 };
 
 const CONTENT_FIELDS: Record<LegalSlug, keyof PaymentCompliance> = {
@@ -22,6 +23,7 @@ const CONTENT_FIELDS: Record<LegalSlug, keyof PaymentCompliance> = {
   'teslimat-ve-iade': 'deliveryReturnsPageContent',
   gizlilik: 'privacyPolicyPageContent',
   'mesafeli-satis': 'distanceSellingAgreementPageContent',
+  'kisisel-verilerin-korunmasi': 'kvkkPageContent',
 };
 
 export function resolveLegalTitle(

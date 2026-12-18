@@ -238,7 +238,8 @@ public static class SiteStorefrontContentRules
             || !string.IsNullOrWhiteSpace(ui.SearchPlaceholder)
             || !string.IsNullOrWhiteSpace(ui.CategoriesLabel)
             || !string.IsNullOrWhiteSpace(ui.LoginLabel)
-            || ui.PrimaryLinks.Any(l => !string.IsNullOrWhiteSpace(l.Label)));
+            || ui.PrimaryLinks.Any(l => !string.IsNullOrWhiteSpace(l.Label))
+            || ui.UtilityLinks.Any(l => !string.IsNullOrWhiteSpace(l.Label)));
 
     private static LegalPageUiDto NormalizeLegalPageUi(LegalPageUiDto ui) => new()
     {
@@ -303,6 +304,7 @@ public static class SiteStorefrontContentRules
         GreetingPrefix = NullIfWhiteSpace(ui.GreetingPrefix),
         GuestNameFallback = NullIfWhiteSpace(ui.GuestNameFallback),
         PrimaryLinks = NormalizeFooterLinks(ui.PrimaryLinks),
+        UtilityLinks = NormalizeFooterLinks(ui.UtilityLinks),
     };
 
     private static string? NullIfWhiteSpace(string? value) =>

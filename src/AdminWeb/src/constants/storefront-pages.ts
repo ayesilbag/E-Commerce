@@ -8,6 +8,7 @@ export const STOREFRONT_PAGE_SEO_DEFINITIONS = [
   { pageKey: 'delivery-returns', label: 'Teslimat ve İade', path: '/delivery-returns' },
   { pageKey: 'privacy', label: 'Gizlilik Sözleşmesi', path: '/privacy' },
   { pageKey: 'distance-selling', label: 'Mesafeli Satış Sözleşmesi', path: '/distance-selling' },
+  { pageKey: 'kvkk', label: 'Kişisel Verilerin Korunması', path: '/kvkk' },
   { pageKey: 'login', label: 'Giriş', path: '/login' },
   { pageKey: 'register', label: 'Kayıt', path: '/register' },
   { pageKey: 'checkout', label: 'Ödeme', path: '/checkout' },

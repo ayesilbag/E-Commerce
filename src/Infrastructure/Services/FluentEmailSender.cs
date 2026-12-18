@@ -3,6 +3,7 @@ using System.Text;
 using FluentEmail.Core;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using ECommerce.Infrastructure.Email;
 using ECommerce.Infrastructure.Identity;
 
@@ -10,16 +11,16 @@ namespace ECommerce.Infrastructure.Services;
 
 public class FluentEmailSender : IEmailSender<ApplicationUser>
 {
-    private readonly IFluentEmailFactory _fluentEmailFactory;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly EmailTemplateRenderer _templateRenderer;
     private readonly IConfiguration _configuration;
 
     public FluentEmailSender(
-        IFluentEmailFactory fluentEmailFactory,
+        IServiceScopeFactory scopeFactory,
         EmailTemplateRenderer templateRenderer,
         IConfiguration configuration)
     {
-        _fluentEmailFactory = fluentEmailFactory;
+        _scopeFactory = scopeFactory;
         _templateRenderer = templateRenderer;
         _configuration = configuration;
     }
@@ -118,7 +119,10 @@ public class FluentEmailSender : IEmailSender<ApplicationUser>
 
     private async Task SendAsync(string email, string subject, string htmlBody)
     {
-        var response = await _fluentEmailFactory
+        using var scope = _scopeFactory.CreateScope();
+        var fluentEmailFactory = scope.ServiceProvider.GetRequiredService<IFluentEmailFactory>();
+
+        var response = await fluentEmailFactory
             .Create()
             .To(email)
             .Subject(subject)

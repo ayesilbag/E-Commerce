@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
+import PageLayout from '@/components/layout/PageLayout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Loader, CreditCard, ChevronLeft, Shield } from 'lucide-react';
@@ -44,26 +43,20 @@ const PaymentMethods = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex flex-col">
-        <Navbar />
-        <main className="flex-1 flex items-center justify-center py-16">
-          <div className="text-center">
-            <Loader className="w-12 h-12 animate-spin mx-auto mb-4 text-primary" />
-            {loadingLabel && (
-              <p className="text-muted-foreground">{loadingLabel}</p>
-            )}
-          </div>
-        </main>
-        <Footer />
-      </div>
+      <PageLayout mainClassName="flex items-center justify-center py-16">
+        <div className="text-center">
+          <Loader className="w-12 h-12 animate-spin mx-auto mb-4 text-primary" />
+          {loadingLabel && (
+            <p className="text-muted-foreground">{loadingLabel}</p>
+          )}
+        </div>
+      </PageLayout>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <Navbar />
-      <main className="flex-1 py-8 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-4xl mx-auto">
+    <PageLayout variant="muted">
+      <div className="content-narrow">
           {(backNav || pageTitle) && (
           <div className="flex items-center gap-2 mb-6">
             {backNav && (
@@ -129,10 +122,8 @@ const PaymentMethods = () => {
               ))}
             </div>
           )}
-        </div>
-      </main>
-      <Footer />
-    </div>
+      </div>
+    </PageLayout>
   );
 };
 

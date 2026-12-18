@@ -12,7 +12,11 @@ internal static class SiteSettingsLegalContentFactory
         string DistanceSellingTitle,
         string DistanceSellingContent,
         string PreInformationTitle,
-        string PreInformationContent);
+        string PreInformationContent,
+        string KvkkTitle,
+        string KvkkContent,
+        string NotificationConsentTitle,
+        string NotificationConsentContent);
 
     public static LegalPagesSeed Create(SiteSettingsBrandProfile brand)
     {
@@ -29,7 +33,11 @@ internal static class SiteSettingsLegalContentFactory
             DistanceSellingTitle: "Mesafeli Satış Sözleşmesi",
             DistanceSellingContent: DistanceSelling(brand, url, mail),
             PreInformationTitle: "Ön Bilgilendirme Formu",
-            PreInformationContent: PreInformation(brand, url, mail));
+            PreInformationContent: PreInformation(brand, url, mail),
+            KvkkTitle: "Kişisel Verilerin Korunması",
+            KvkkContent: Kvkk(brand, url, mail),
+            NotificationConsentTitle: "Bildirim İzni",
+            NotificationConsentContent: NotificationConsent(brand, url, mail));
     }
 
     private static string About(SiteSettingsBrandProfile brand, string url, string mail)
@@ -181,5 +189,39 @@ internal static class SiteSettingsLegalContentFactory
         <p>Şikâyetleriniz için öncelikle satıcıya başvurabilirsiniz. Çözülemeyen uyuşmazlıklarda Tüketici Hakem Heyetleri ve Tüketici Mahkemeleri yetkilidir.</p>
         <h2>8. Onay</h2>
         <p>Sipariş onay adımında; işbu Ön Bilgilendirme Formu, <a href="/distance-selling">Mesafeli Satış Sözleşmesi</a> ve <a href="/privacy">Gizlilik Sözleşmesi</a>’ni okuduğunuzu ve kabul ettiğinizi beyan etmiş olursunuz.</p>
+        """;
+
+    private static string Kvkk(SiteSettingsBrandProfile brand, string url, string mail) =>
+        $"""
+        <div class="kvkk-section" id="aydinlatma-metni">
+        <h2>Aydınlatma Metni ve Gizlilik Politikası</h2>
+        <p><strong>{brand.DisplayName}</strong> ({brand.SiteName}), 6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında veri sorumlusudur. İşbu metin, <a href="{url}">{url}</a> üzerinden sunulan hizmetlerde kişisel verilerinizin işlenmesine ilişkin bilgilendirme amacıyla hazırlanmıştır.</p>
+        <h3>İşlenen Kişisel Veriler</h3>
+        <ul>
+          <li>Kimlik (ad, soyad)</li>
+          <li>İletişim (e-posta, telefon, adres)</li>
+          <li>Müşteri işlem (sipariş, fatura, talep kayıtları)</li>
+          <li>İşlem güvenliği (IP, oturum, şifre bilgileri)</li>
+          <li>Pazarlama (açık rıza verilmesi halinde kampanya tercihleri)</li>
+        </ul>
+        <h3>İşleme Amaçları</h3>
+        <p>Verileriniz; sipariş ve teslimat süreçlerinin yürütülmesi, ödeme işlemlerinin gerçekleştirilmesi, müşteri hizmetleri, yasal yükümlülüklerin yerine getirilmesi ve açık rızanız bulunması halinde pazarlama faaliyetleri kapsamında işlenir.</p>
+        <h3>Haklarınız</h3>
+        <p>KVKK m.11 kapsamındaki haklarınızı <a href="mailto:{mail}">{mail}</a> adresine iletebilirsiniz.</p>
+        </div>
+        <div class="kvkk-section" id="acik-riza">
+        <h2>Açık Rıza Metni</h2>
+        <p>Kampanya, tanıtım ve ticari elektronik ileti gönderimi için kişisel verilerimin işlenmesine ve iletişim bilgilerimle tarafıma ulaşılmasına açık rıza veriyorum. Rızamı dilediğim zaman geri alabilirim.</p>
+        </div>
+        <div class="kvkk-section" id="cerez-politikasi">
+        <h2>Çerez Politikası</h2>
+        <p>Web sitemizde kullanıcı deneyimini iyileştirmek için zorunlu ve tercihe bağlı çerezler kullanılmaktadır. Çerez tercihlerinizi tarayıcı ayarlarından veya sitedeki çerez ayarları panelinden yönetebilirsiniz.</p>
+        </div>
+        """;
+
+    private static string NotificationConsent(SiteSettingsBrandProfile brand, string url, string mail) =>
+        $"""
+        <p><strong>{brand.DisplayName}</strong> tarafından <a href="{url}">{url}</a> websitesi aracılığıyla yeni ürünler ve kampanyaların tanıtımı başta olmak üzere, tarafıma ticari elektronik ileti gönderilmesi amacıyla paylaşmış olduğum veya ilerleyen dönemlerde paylaşacağım telefon ve e-posta adresimin kullanılmasına ve bu iletişim araçları ile şahsımla iletişime geçilmesine, bu kapsamda paylaşmış olduğum bilgilerin saklanmasına ve kullanılmasına onay veriyorum.</p>
+        <p>Onayınızı dilediğiniz zaman <a href="mailto:{mail}">{mail}</a> adresine yazarak geri çekebilirsiniz.</p>
         """;
 }

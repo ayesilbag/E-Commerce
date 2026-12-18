@@ -33,6 +33,7 @@ function maskIban(iban: string) {
 
 export default function BankAccountsPage() {
   const [items, setItems] = useState<BankAccount[]>([]);
+  const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -55,6 +56,12 @@ export default function BankAccountsPage() {
   const resetForm = () => {
     setForm(emptyForm);
     setEditingId(null);
+    setError('');
+  };
+
+  const backToList = () => {
+    resetForm();
+    setShowForm(false);
   };
 
   const onSubmit = async (e: FormEvent) => {
@@ -80,6 +87,7 @@ export default function BankAccountsPage() {
 
       resetForm();
       await load();
+      setShowForm(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Hata');
     }
@@ -97,6 +105,7 @@ export default function BankAccountsPage() {
       sortOrder: item.sortOrder,
       isActive: item.isActive,
     });
+    setShowForm(true);
   };
 
   const remove = async (id: string) => {
@@ -108,10 +117,25 @@ export default function BankAccountsPage() {
 
   return (
     <>
-      <PageHeader title="Havale hesapları" subtitle="Müşterilerin EFT/havale yapacağı banka bilgilerini yönetin" />
+      <PageHeader
+        title="Havale hesapları"
+        subtitle="Müşterilerin EFT/havale yapacağı banka bilgilerini yönetin"
+        action={
+          showForm ? (
+            <button type="button" className="btn btn-secondary" onClick={backToList}>
+              ← Listeye dön
+            </button>
+          ) : (
+            <button type="button" className="btn btn-primary" onClick={() => setShowForm(true)}>
+              <IconPlus size={18} />
+              Yeni hesap
+            </button>
+          )
+        }
+      />
 
-      <div className="form-layout" style={{ gridTemplateColumns: '380px 1fr' }}>
-        <div className="card">
+      {showForm ? (
+        <div className="card" style={{ maxWidth: 480 }}>
           <h3 className="card-title">{editingId ? 'Hesabı düzenle' : 'Yeni banka hesabı'}</h3>
           <form className="form-grid" onSubmit={onSubmit}>
             <div className="field">
@@ -184,15 +208,13 @@ export default function BankAccountsPage() {
                 <IconPlus size={18} />
                 {editingId ? 'Güncelle' : 'Ekle'}
               </button>
-              {editingId && (
-                <button type="button" className="btn btn-secondary" onClick={resetForm}>
-                  İptal
-                </button>
-              )}
+              <button type="button" className="btn btn-secondary" onClick={backToList}>
+                İptal
+              </button>
             </div>
           </form>
         </div>
-
+      ) : (
         <div className="card card-flush">
           {loading ? (
             <div className="loading-state">
@@ -205,7 +227,10 @@ export default function BankAccountsPage() {
                 <IconBank size={28} />
               </div>
               <h3>Banka hesabı yok</h3>
-              <p>Sol taraftan havale hesabı ekleyin.</p>
+              <p>İlk havale hesabınızı ekleyin.</p>
+              <button type="button" className="btn btn-primary" onClick={() => setShowForm(true)}>
+                Hesap ekle
+              </button>
             </div>
           ) : (
             <div className="table-wrap">
@@ -216,7 +241,7 @@ export default function BankAccountsPage() {
                     <th>Hesap sahibi</th>
                     <th>IBAN</th>
                     <th>Durum</th>
-                    <th></th>
+                    <th className="table-actions-col" aria-label="İşlemler" />
                   </tr>
                 </thead>
                 <tbody>
@@ -235,13 +260,15 @@ export default function BankAccountsPage() {
                           {a.isActive ? 'Aktif' : 'Pasif'}
                         </span>
                       </td>
-                      <td style={{ whiteSpace: 'nowrap' }}>
-                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => startEdit(a)}>
-                          Düzenle
-                        </button>{' '}
-                        <button type="button" className="btn btn-danger btn-sm" onClick={() => remove(a.id)}>
-                          Sil
-                        </button>
+                      <td className="table-actions-col">
+                        <div className="actions">
+                          <button type="button" className="btn btn-secondary btn-sm" onClick={() => startEdit(a)}>
+                            Düzenle
+                          </button>
+                          <button type="button" className="btn btn-danger btn-sm" onClick={() => remove(a.id)}>
+                            Sil
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -250,7 +277,7 @@ export default function BankAccountsPage() {
             </div>
           )}
         </div>
-      </div>
+      )}
     </>
   );
 }

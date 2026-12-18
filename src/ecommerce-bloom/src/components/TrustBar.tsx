@@ -9,7 +9,7 @@ const TrustBar = () => {
 
   return (
     <section className="bg-card border-y border-border">
-      <div className="container-custom px-4 sm:px-6">
+      <div className="container-custom">
         <div className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-border">
           {items.map(({ icon, title, subtitle }) => {
             const Icon = resolveTrustIcon(icon);

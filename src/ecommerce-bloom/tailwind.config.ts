@@ -3,6 +3,15 @@ import type { Config } from "tailwindcss";
 
 export default {
 	darkMode: ["class"],
+	safelist: [
+		// Admin/API storefront gradient classes (not present as static strings in source)
+		{
+			pattern: /^(from|to)-primary(\/(10|20|30|40|50|60|70|80|90))?$/,
+		},
+		{
+			pattern: /^(from|to)-(slate|blue|indigo|emerald|teal|violet|purple)-(500|600|700|800|900)$/,
+		},
+	],
 	content: [
 		"./pages/**/*.{ts,tsx}",
 		"./components/**/*.{ts,tsx}",

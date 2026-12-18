@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { api, uploadImage } from '../api/client';
-import { IconCategories, IconPlus, IconUpload } from '../components/Icons';
+import { IconCategories, IconPlus } from '../components/Icons';
+import ImageUploadField from '../components/ImageUploadField';
 import PageHeader from '../components/PageHeader';
 
 type Category = {
@@ -15,10 +16,13 @@ type Category = {
 
 export default function CategoriesPage() {
   const [items, setItems] = useState<Category[]>([]);
+  const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [image, setImage] = useState('');
   const [displayOrder, setDisplayOrder] = useState(0);
+  const [isActive, setIsActive] = useState(true);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -36,42 +40,86 @@ export default function CategoriesPage() {
     load();
   }, []);
 
+  const resetForm = () => {
+    setName('');
+    setSlug('');
+    setImage('');
+    setDisplayOrder(0);
+    setIsActive(true);
+    setEditingId(null);
+    setError('');
+  };
+
+  const backToList = () => {
+    resetForm();
+    setShowForm(false);
+  };
+
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
     try {
-      await api('/api/admin/categories', {
-        method: 'POST',
-        body: JSON.stringify({ name, slug: slug || undefined, image, displayOrder, isActive: true }),
-      });
-      setName('');
-      setSlug('');
-      setImage('');
-      setDisplayOrder(0);
+      const body = {
+        name,
+        slug: slug || undefined,
+        image: image || null,
+        displayOrder,
+        isActive,
+      };
+
+      if (editingId) {
+        await api(`/api/admin/categories/${editingId}`, { method: 'PUT', body: JSON.stringify(body) });
+      } else {
+        await api('/api/admin/categories', { method: 'POST', body: JSON.stringify(body) });
+      }
+
+      resetForm();
       await load();
+      setShowForm(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Hata');
     }
   };
 
-  const onUpload = async (file: File) => {
-    const result = await uploadImage(file, 'categories');
-    setImage(result.url);
+  const startEdit = (category: Category) => {
+    setEditingId(category.id);
+    setName(category.name);
+    setSlug(category.slug);
+    setImage(category.image ?? '');
+    setDisplayOrder(category.displayOrder);
+    setIsActive(category.isActive);
+    setShowForm(true);
   };
 
   const remove = async (id: string) => {
     if (!confirm('Kategori silinsin mi?')) return;
     await api(`/api/admin/categories/${id}`, { method: 'DELETE' });
+    if (editingId === id) resetForm();
     await load();
   };
 
   return (
     <>
-      <PageHeader title="Kategoriler" subtitle="Ürün kategorilerinizi düzenleyin" />
+      <PageHeader
+        title="Kategoriler"
+        subtitle="Ürün kategorilerinizi düzenleyin"
+        action={
+          showForm ? (
+            <button type="button" className="btn btn-secondary" onClick={backToList}>
+              ← Listeye dön
+            </button>
+          ) : (
+            <button type="button" className="btn btn-primary" onClick={() => setShowForm(true)}>
+              <IconPlus size={18} />
+              Yeni kategori
+            </button>
+          )
+        }
+      />
 
-      <div className="form-layout" style={{ gridTemplateColumns: '360px 1fr' }}>
-        <div className="card">
-          <h3 className="card-title">Yeni kategori</h3>
+      {showForm ? (
+        <div className="card" style={{ maxWidth: 480 }}>
+          <h3 className="card-title">{editingId ? 'Kategoriyi düzenle' : 'Yeni kategori'}</h3>
           <form className="form-grid" onSubmit={onSubmit}>
             <div className="field">
               <label htmlFor="cat-name">Ad *</label>
@@ -85,25 +133,38 @@ export default function CategoriesPage() {
               <label htmlFor="cat-order">Sıra</label>
               <input id="cat-order" type="number" value={displayOrder} onChange={(e) => setDisplayOrder(Number(e.target.value))} />
             </div>
-            <div className="field">
-              <label>Görsel</label>
-              <div className="upload-zone">
-                <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && onUpload(e.target.files[0])} />
-                <div className="upload-zone-icon">
-                  <IconUpload size={24} />
-                </div>
-                <div className="upload-zone-text">Görsel yükle</div>
-              </div>
-              {image && <img src={image} alt="" className="thumb-lg" style={{ marginTop: '0.75rem' }} />}
-            </div>
+            <label className="checkbox-field">
+              <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
+              Aktif
+            </label>
+            <ImageUploadField
+              label="Görsel"
+              value={image}
+              onChange={setImage}
+              onUpload={async (file) => {
+                const result = await uploadImage(file, 'categories');
+                setImage(result.url);
+              }}
+              previewMaxHeight={80}
+              showUrlInput={false}
+            />
             {error && <div className="error-banner">{error}</div>}
-            <button type="submit" className="btn btn-primary">
-              <IconPlus size={18} />
-              Ekle
-            </button>
+            <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <button type="submit" className="btn btn-primary">
+                {editingId ? 'Güncelle' : (
+                  <>
+                    <IconPlus size={18} />
+                    Ekle
+                  </>
+                )}
+              </button>
+              <button type="button" className="btn btn-secondary" onClick={backToList}>
+                İptal
+              </button>
+            </div>
           </form>
         </div>
-
+      ) : (
         <div className="card card-flush">
           {loading ? (
             <div className="loading-state">
@@ -116,7 +177,10 @@ export default function CategoriesPage() {
                 <IconCategories size={28} />
               </div>
               <h3>Kategori yok</h3>
-              <p>Sol taraftan ilk kategorinizi ekleyin.</p>
+              <p>İlk kategorinizi ekleyin.</p>
+              <button type="button" className="btn btn-primary" onClick={() => setShowForm(true)}>
+                Kategori ekle
+              </button>
             </div>
           ) : (
             <div className="table-wrap">
@@ -127,7 +191,8 @@ export default function CategoriesPage() {
                     <th>Ad</th>
                     <th>Slug</th>
                     <th>Sıra</th>
-                    <th></th>
+                    <th>Durum</th>
+                    <th className="table-actions-col" aria-label="İşlemler" />
                   </tr>
                 </thead>
                 <tbody>
@@ -138,9 +203,19 @@ export default function CategoriesPage() {
                       <td className="muted">{c.slug}</td>
                       <td>{c.displayOrder}</td>
                       <td>
-                        <button type="button" className="btn btn-danger btn-sm" onClick={() => remove(c.id)}>
-                          Sil
-                        </button>
+                        <span className={`badge ${c.isActive ? 'badge-success' : 'badge-muted'}`}>
+                          {c.isActive ? 'Aktif' : 'Pasif'}
+                        </span>
+                      </td>
+                      <td className="table-actions-col">
+                        <div className="actions">
+                          <button type="button" className="btn btn-secondary btn-sm" onClick={() => startEdit(c)}>
+                            Düzenle
+                          </button>
+                          <button type="button" className="btn btn-danger btn-sm" onClick={() => remove(c.id)}>
+                            Sil
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -149,7 +224,7 @@ export default function CategoriesPage() {
             </div>
           )}
         </div>
-      </div>
+      )}
     </>
   );
 }

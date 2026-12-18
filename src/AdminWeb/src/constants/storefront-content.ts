@@ -1,5 +1,11 @@
 import { emptyUiCopyForm, mergeUiCopyFromApi, uiCopyToApi, type UiCopyForm } from './storefront-ui-copy';
-import { appPagesFromApi, appPagesToApi, emptyAppPagesJson } from './storefront-app-pages';
+import { appPagesFromApi, emptyAppPagesJson } from './storefront-app-pages';
+import {
+  emptyShopSettingsForm,
+  mergeAppPagesWithShopSettings,
+  mergeShopSettingsFromApi,
+  type ShopSettingsForm,
+} from './storefront-shop-settings';
 
 export type HeroSlideForm = {
   badge: string;
@@ -89,6 +95,7 @@ export type StorefrontContentForm = {
   notFoundBackLinkLabel: string;
   uiCopy: UiCopyForm;
   appPagesJson: string;
+  shopSettings: ShopSettingsForm;
 };
 
 export type StorefrontContentApi = {
@@ -263,6 +270,7 @@ export function emptyStorefrontContentForm(): StorefrontContentForm {
     notFoundBackLinkLabel: '',
     uiCopy: emptyUiCopyForm(),
     appPagesJson: emptyAppPagesJson(),
+    shopSettings: emptyShopSettingsForm(),
   };
 }
 
@@ -353,6 +361,7 @@ export function mergeStorefrontContentFromApi(data?: StorefrontContentApi | null
     notFoundBackLinkLabel: data.notFound?.backLinkLabel ?? '',
     uiCopy: mergeUiCopyFromApi(data),
     appPagesJson: appPagesFromApi(data.appPagesUi),
+    shopSettings: mergeShopSettingsFromApi(data.appPagesUi),
   };
 }
 
@@ -480,13 +489,7 @@ export function storefrontContentToApi(form: StorefrontContentForm): StorefrontC
         }
       : null,
     ...uiCopyToApi(form.uiCopy),
-    appPagesUi: (() => {
-      try {
-        return appPagesToApi(form.appPagesJson);
-      } catch {
-        return null;
-      }
-    })(),
+    appPagesUi: mergeAppPagesWithShopSettings(form.appPagesJson, form.shopSettings),
   };
 
   return api;

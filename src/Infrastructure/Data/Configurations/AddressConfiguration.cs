@@ -9,6 +9,7 @@ public class AddressConfiguration : IEntityTypeConfiguration<Address>
     public void Configure(EntityTypeBuilder<Address> builder)
     {
         builder.Property(x => x.FullName).IsRequired().HasMaxLength(255);
+        builder.Property(x => x.Email).HasMaxLength(255);
         builder.Property(x => x.Phone).IsRequired().HasMaxLength(20);
         builder.Property(x => x.AddressLine).IsRequired().HasMaxLength(500);
         builder.Property(x => x.City).IsRequired().HasMaxLength(100);

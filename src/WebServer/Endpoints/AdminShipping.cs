@@ -110,7 +110,8 @@ public class AdminShipping : EndpointGroupBase
         Description = m.Description,
         Cost = m.Cost,
         EstimatedDays = m.EstimatedDays,
-        Provider = m.Provider
+        Provider = m.Provider,
+        IsActive = m.IsActive
     };
 }
 

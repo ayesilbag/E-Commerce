@@ -19,8 +19,8 @@ export default function AppPagesUiSection({ value, onChange }: Props) {
   return (
     <>
       <p className="field-hint" style={{ marginBottom: 12 }}>
-        Giriş, hesap, mağaza, sepet, ödeme ve ürün sayfalarındaki tüm metinler. Boş bırakılırsa
-        ilgili metinler mağazada gösterilmez. Örnek JSON için <code>docs/APP_PAGES_UI.md</code> dosyasına bakın.
+        Giriş, sepet, ödeme ve diğer sayfa metinleri. Mağaza filtreleri ve sıralama yukarıdaki
+        formdan yönetilir; kayıtta <code>shop</code> bloğu forma göre güncellenir.
       </p>
       <div className="field">
         <label htmlFor="app-pages-json">AppPagesUi JSON</label>

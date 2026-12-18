@@ -47,6 +47,10 @@ namespace ECommerce.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("Email")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -1110,6 +1114,20 @@ namespace ECommerce.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<string>("KvkkPageContent")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("KvkkPageTitle")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("NotificationConsentContent")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("NotificationConsentTitle")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<string>("PrivacyPolicyPageContent")
                         .HasColumnType("nvarchar(max)");
 
@@ -1255,6 +1273,9 @@ namespace ECommerce.Infrastructure.Migrations
                         .HasColumnType("nvarchar(256)");
 
                     b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("MarketingConsent")
                         .HasColumnType("bit");
 
                     b.Property<bool>("LockoutEnabled")

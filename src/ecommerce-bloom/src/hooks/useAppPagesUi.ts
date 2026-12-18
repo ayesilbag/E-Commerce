@@ -10,6 +10,11 @@ export function uiLabel(value?: string | null): string | undefined {
   return trimmed || undefined;
 }
 
+/** Admin metni yoksa mağazada anlamlı bir varsayılan gösterir. */
+export function uiLabelOr(value: string | null | undefined, fallback: string): string {
+  return uiLabel(value) ?? fallback;
+}
+
 export function findStatusLabel(
   options: Array<{ value: string; label: string }> | undefined,
   status: string

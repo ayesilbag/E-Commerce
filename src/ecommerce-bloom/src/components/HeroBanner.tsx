@@ -42,7 +42,7 @@ const HeroBanner = () => {
 
   return (
     <section className={`relative bg-gradient-to-br ${bgClass} overflow-hidden transition-all duration-500`}>
-      <div className="container-custom grid md:grid-cols-2 gap-4 md:gap-8 py-8 md:py-12 lg:py-16 xl:py-20 px-4 sm:px-6">
+      <div className="container-custom grid md:grid-cols-2 gap-4 md:gap-8 py-8 md:py-12 lg:py-16 xl:py-20">
         <div className="flex flex-col justify-center space-y-4 lg:space-y-6 order-2 md:order-1">
           {slide.badge && (
             <span className="inline-block w-fit px-3 py-1 bg-background/80 backdrop-blur-sm text-primary rounded-full text-xs font-semibold border border-primary/30">

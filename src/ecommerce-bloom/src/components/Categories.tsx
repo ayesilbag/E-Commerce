@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { getCategories } from "@/services/categories.service";
 import {
-  sortCategoriesForDisplay,
   formatCategoryName,
   getCategoryIcon,
   resolveCategoryImageUrl,
 } from "@/lib/category-utils";
 import type { Category } from "@/types";
 import { uiLabel, useAppPagesUi } from "@/hooks/useAppPagesUi";
+import { useCategories } from "@/hooks/useCategories";
 
 const CategoryPill = ({ category }: { category: Category }) => {
   const Icon = getCategoryIcon(category.name);
@@ -54,29 +53,13 @@ const CategorySkeleton = () => (
 );
 
 const Categories = () => {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { data: categories = [], isLoading } = useCategories();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
   const categoryUi = useAppPagesUi()?.category;
   const sectionTitle = uiLabel(categoryUi?.sectionTitle);
   const viewAllLink = uiLabel(categoryUi?.viewAllLink);
-
-  useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        const data = await getCategories();
-        const sorted = sortCategoriesForDisplay(data.filter((c) => c.isActive));
-        setCategories(sorted);
-      } catch (error) {
-        console.error("Error fetching categories:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchCategories();
-  }, []);
 
   const checkScroll = () => {
     const el = scrollRef.current;
@@ -105,7 +88,7 @@ const Categories = () => {
 
   return (
     <section className="py-6 sm:py-8 bg-card border-b border-border">
-      <div className="container-custom px-4 sm:px-6">
+      <div className="container-custom">
         {(sectionTitle || viewAllLink) && (
         <div className="flex items-center justify-between mb-4 sm:mb-5">
           {sectionTitle && (
@@ -127,6 +110,7 @@ const Categories = () => {
         <div className="relative">
           {canScrollLeft && (
             <button
+              type="button"
               onClick={() => scroll("left")}
               className="absolute -left-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 flex items-center justify-center bg-card rounded-full shadow-md border border-border hover:bg-muted/50 transition-all"
             >
@@ -136,6 +120,7 @@ const Categories = () => {
 
           {canScrollRight && (
             <button
+              type="button"
               onClick={() => scroll("right")}
               className="absolute -right-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 flex items-center justify-center bg-card rounded-full shadow-md border border-border hover:bg-muted/50 transition-all"
             >

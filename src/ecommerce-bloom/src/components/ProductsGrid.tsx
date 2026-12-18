@@ -37,7 +37,7 @@ const ProductsGrid = () => {
 
   return (
     <section className="section-padding bg-muted/50">
-      <div className="container-custom px-2 xs:px-4 sm:px-6">
+      <div className="container-custom">
         <div className="flex flex-wrap items-center justify-between gap-3 xs:gap-4 sm:gap-6 mb-6 xs:mb-8 sm:mb-10">
           <div>
             <h2 className="text-base font-semibold uppercase tracking-wide mb-1">{sectionTitle}</h2>

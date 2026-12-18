@@ -41,7 +41,18 @@ export type OrderPaymentMethodType =
   | 'BankTransfer';
 
 export interface CreateOrderRequest {
-  shippingAddressId: string;
+  shippingAddressId?: string;
+  shippingAddress?: {
+    fullName: string;
+    email: string;
+    phone: string;
+    address: string;
+    city: string;
+    district: string;
+    postalCode: string;
+    country: string;
+  };
+  items?: { productId: string; quantity: number }[];
   shippingMethod: {
     id?: string;
     name: string;
@@ -144,7 +155,7 @@ export const getOrders = async (params?: {
 
 export const getOrder = async (orderId: string): Promise<Order> => {
   try {
-    const response = await apiClient.get(`/api/orders/${orderId}`);
+    const response = await apiClient.get(`/api/orders/${orderId}`, { withCredentials: true });
     const raw = response.data.data?.order ?? response.data.data ?? response.data.order ?? response.data;
     return normalizeOrder(raw);
   } catch (error) {
@@ -154,7 +165,7 @@ export const getOrder = async (orderId: string): Promise<Order> => {
 
 export const createOrder = async (data: CreateOrderRequest): Promise<CreateOrderResponse> => {
   try {
-    const response = await apiClient.post('/api/orders', data);
+    const response = await apiClient.post('/api/orders', data, { withCredentials: true });
     const body = response.data;
     const orderRaw = body.data?.order ?? body.order;
 
@@ -195,10 +206,21 @@ export const returnOrder = async (
   }
 };
 
+export const trackOrder = async (orderNumber: string, email: string): Promise<Order> => {
+  try {
+    const response = await apiClient.post('/api/orders/track', { orderNumber, email }, { withCredentials: true });
+    const raw = response.data.data?.order ?? response.data.order ?? response.data.data ?? response.data;
+    return normalizeOrder(raw);
+  } catch (error) {
+    throw new Error(handleApiError(error));
+  }
+};
+
 export default {
   getOrders,
   getOrder,
   createOrder,
+  trackOrder,
   cancelOrder,
   returnOrder,
 };

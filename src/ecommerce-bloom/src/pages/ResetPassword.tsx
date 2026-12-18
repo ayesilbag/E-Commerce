@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import PageLayout from "@/components/layout/PageLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
@@ -88,20 +87,13 @@ const ResetPassword = () => {
     uiLabel(auth?.resetPasswordChangedTitle) || uiLabel(auth?.resetPasswordLoginButton);
 
   if (!hasForm && !hasSuccess) {
-    return (
-      <div className="min-h-screen flex flex-col bg-background">
-        <Navbar />
-        <Footer />
-      </div>
-    );
+    return <PageLayout variant="auth" />;
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
-      <Navbar />
-      <main className="flex-1 flex items-center justify-center px-2 xs:px-4 sm:px-4 md:px-6 py-4 xs:py-6 sm:py-8 md:py-12">
-        <div className="w-full max-w-md">
-          <div className="bg-muted rounded-lg xs:rounded-lg sm:rounded-xl md:rounded-2xl p-4 xs:p-6 md:p-8 shadow-sm border border-border">
+    <PageLayout variant="auth">
+      <div className="content-form">
+        <div className="bg-muted rounded-2xl p-6 sm:p-8 shadow-sm border border-border">
             {!isSuccess ? (
               hasForm && (
               <>
@@ -205,9 +197,7 @@ const ResetPassword = () => {
             )}
           </div>
         </div>
-      </main>
-      <Footer />
-    </div>
+    </PageLayout>
   );
 };
 

@@ -39,6 +39,8 @@ public class SiteSettingsListItemDto
     public string Name { get; set; } = string.Empty;
     public string SiteName { get; set; } = string.Empty;
     public string? Domain { get; set; }
+    public string? LogoUrl { get; set; }
+    public string? ThemePrimaryLight { get; set; }
     public bool IsActive { get; set; } = true;
     public bool IsDefault { get; set; }
     public int PaymentComplianceCompleted { get; set; }

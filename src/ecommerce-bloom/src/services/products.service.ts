@@ -6,7 +6,28 @@ import type {
   ProductsFilterParams,
   CreateReviewRequest,
   PaginationResponse,
+  HomeProductRowWithProducts,
 } from '@/types';
+
+export const getHomeProductRows = async (code: string): Promise<HomeProductRowWithProducts[]> => {
+  try {
+    const response = await apiClient.get<any>('/api/products/home-rows', { params: { code } });
+    const rows = response.data.data?.rows || response.data.rows || [];
+
+    return rows.map((row: Record<string, unknown>) => ({
+      title: String(row.title ?? ''),
+      subtitle: row.subtitle != null ? String(row.subtitle) : null,
+      viewAllHref: String(row.viewAllHref ?? '/shop'),
+      sort: String(row.sort ?? 'featured'),
+      limit: Number(row.limit ?? 12),
+      products: (Array.isArray(row.products) ? row.products : []).map((product: Record<string, unknown>) =>
+        normalizeProduct(product)
+      ),
+    }));
+  } catch (error) {
+    throw new Error(handleApiError(error));
+  }
+};
 
 export const getProducts = async (params?: ProductsFilterParams): Promise<PaginationResponse<Product>> => {
   try {
@@ -81,6 +102,7 @@ export const markReviewHelpful = async (
 
 export default {
   getProducts,
+  getHomeProductRows,
   getProduct,
   getProductReviews,
   createReview,

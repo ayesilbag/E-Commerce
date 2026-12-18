@@ -2,7 +2,7 @@ import { createContext, useContext, useState, useEffect, ReactNode, useCallback 
 import { toast } from 'sonner';
 import { login as loginService, refreshToken as refreshTokenService, logout as logoutService } from '@/services/auth.service';
 import { getUserProfile } from '@/services/users.service';
-import { setTokens, clearTokens } from '@/lib/api-client';
+import { setTokens, clearTokens, getInitialTokens, isTokenPersistent } from '@/lib/api-client';
 import type { User } from '@/types';
 
 export type { User };
@@ -13,7 +13,7 @@ export interface AuthContextType {
   isLoading: boolean;
   accessToken: string | null;
   refreshToken: string | null;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, rememberMe?: boolean) => Promise<void>;
   logout: () => void;
   refreshAccessToken: () => Promise<boolean>;
   getUserInfo: () => Promise<void>;
@@ -21,8 +21,7 @@ export interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const storedAccessToken = localStorage.getItem('access_token');
-const storedRefreshToken = localStorage.getItem('refresh_token');
+const { accessToken: storedAccessToken, refreshToken: storedRefreshToken } = getInitialTokens();
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -53,17 +52,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // Sync in-memory token store whenever tokens change
   useEffect(() => {
     if (accessToken && refreshToken) {
-      setTokens(accessToken, refreshToken);
+      setTokens(accessToken, refreshToken, isTokenPersistent());
     } else {
       clearTokens();
     }
   }, [accessToken, refreshToken]);
 
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, password: string, rememberMe = true) => {
     try {
       setIsLoading(true);
-      const response = await loginService({ email, password });
+      const response = await loginService({ email, password }, { rememberMe });
 
+      setTokens(response.accessToken, response.refreshToken, rememberMe);
       setAccessToken(response.accessToken);
       setRefreshToken(response.refreshToken);
 

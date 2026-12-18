@@ -14,6 +14,10 @@ public class PaymentComplianceDto
     public string? DistanceSellingAgreementPageContent { get; set; }
     public string? PreInformationFormPageTitle { get; set; }
     public string? PreInformationFormPageContent { get; set; }
+    public string? KvkkPageTitle { get; set; }
+    public string? KvkkPageContent { get; set; }
+    public string? NotificationConsentTitle { get; set; }
+    public string? NotificationConsentContent { get; set; }
     public string? IyzicoPayLogoUrl { get; set; }
 }
 

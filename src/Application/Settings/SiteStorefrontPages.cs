@@ -15,6 +15,7 @@ public static class SiteStorefrontPages
         new("delivery-returns", "Teslimat ve İade", "/delivery-returns"),
         new("privacy", "Gizlilik Sözleşmesi", "/privacy"),
         new("distance-selling", "Mesafeli Satış Sözleşmesi", "/distance-selling"),
+        new("kvkk", "Kişisel Verilerin Korunması", "/kvkk"),
         new("login", "Giriş", "/login"),
         new("register", "Kayıt", "/register"),
         new("checkout", "Ödeme", "/checkout"),

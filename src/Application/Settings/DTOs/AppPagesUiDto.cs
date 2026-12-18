@@ -13,6 +13,7 @@ public class AppPagesUiDto
     public ProductUiDto? Product { get; set; }
     public CategoryUiDto? Category { get; set; }
     public ContextUiDto? Context { get; set; }
+    public TrackOrderUiDto? TrackOrder { get; set; }
 }
 
 public class GlobalUiDto
@@ -27,6 +28,22 @@ public class GlobalUiDto
     public string? ErrorBoundaryTitle { get; set; }
     public string? ErrorBoundaryMessage { get; set; }
     public string? ErrorBoundaryReloadButton { get; set; }
+    public string? CookieConsentTitle { get; set; }
+    public string? CookieConsentMessage { get; set; }
+    public string? CookieConsentAcceptLabel { get; set; }
+    public string? CookieConsentAcceptAllLabel { get; set; }
+    public string? CookieConsentManageLabel { get; set; }
+    public string? CookieConsentRejectLabel { get; set; }
+    public string? CookieConsentPolicyLink { get; set; }
+    public string? CookieConsentSettingsTitle { get; set; }
+    public string? CookieConsentSettingsDescription { get; set; }
+    public string? CookieConsentNecessaryLabel { get; set; }
+    public string? CookieConsentNecessaryDescription { get; set; }
+    public string? CookieConsentAnalyticsLabel { get; set; }
+    public string? CookieConsentAnalyticsDescription { get; set; }
+    public string? CookieConsentMarketingLabel { get; set; }
+    public string? CookieConsentMarketingDescription { get; set; }
+    public string? CookieConsentSaveLabel { get; set; }
 }
 
 public class AuthUiDto
@@ -60,6 +77,17 @@ public class AuthUiDto
     public string? RegisterHasAccountText { get; set; }
     public string? RegisterLoginLink { get; set; }
     public string? RegisterKvkkConsentText { get; set; }
+    public string? RegisterKvkkLinkLabel { get; set; }
+    public string? RegisterKvkkConsentSuffix { get; set; }
+    public string? RegisterMarketingLinkLabel { get; set; }
+    public string? RegisterMarketingConsentPrefix { get; set; }
+    public string? RegisterMarketingConsentSuffix { get; set; }
+    public string? RegisterFirstNameLabel { get; set; }
+    public string? RegisterLastNameLabel { get; set; }
+    public string? RegisterPasswordConfirmLabel { get; set; }
+    public string? RegisterPasswordConfirmPlaceholder { get; set; }
+    public string? RegisterPasswordMismatchMessage { get; set; }
+    public string? RegisterTurnstileRequiredMessage { get; set; }
     public string? ForgotTitle { get; set; }
     public string? ForgotSubtitle { get; set; }
     public string? ForgotSuccessTitle { get; set; }
@@ -133,6 +161,11 @@ public class CartUiDto
     public string? CheckoutButton { get; set; }
     public string? LoginRequiredNote { get; set; }
     public string? LoginAndContinueButton { get; set; }
+    public string? GuestCheckoutButton { get; set; }
+    public string? GuestCheckoutDialogTitle { get; set; }
+    public string? GuestCheckoutDialogSubtitle { get; set; }
+    public string? GuestCheckoutLoginTab { get; set; }
+    public string? GuestCheckoutRegisterTab { get; set; }
 }
 
 public class WishlistUiDto
@@ -264,6 +297,9 @@ public class CheckoutUiDto
     public string? LoginLink { get; set; }
     public string? HavaleSuccessTitle { get; set; }
     public string? HavaleSuccessDescription { get; set; }
+    public string? PaymentKvkkNoticePrefix { get; set; }
+    public string? PaymentKvkkNoticeLinkLabel { get; set; }
+    public string? PaymentKvkkNoticeSuffix { get; set; }
     public string? OrderDetailLoadError { get; set; }
     public string? OrderNotFound { get; set; }
     public string? BackToAccountButton { get; set; }
@@ -374,6 +410,8 @@ public class ProductUiDto
     public string? AddedToCartTitle { get; set; }
     public string? AddedToCartDescription { get; set; }
     public string? ShareCopiedToast { get; set; }
+    public string? BuyNowButton { get; set; }
+    public string? HighlightsTitle { get; set; }
     public string? BreadcrumbHome { get; set; }
     public string? BreadcrumbShop { get; set; }
     public string? SaleBadge { get; set; }
@@ -453,4 +491,22 @@ public class ContextUiDto
     public string? WishlistRemoveInfoDescription { get; set; }
     public string? WishlistRemoveErrorTitle { get; set; }
     public string? WishlistRemoveErrorFallback { get; set; }
+}
+
+public class TrackOrderUiDto
+{
+    public string? PageTitle { get; set; }
+    public string? PageSubtitle { get; set; }
+    public string? OrderNumberLabel { get; set; }
+    public string? OrderNumberPlaceholder { get; set; }
+    public string? EmailLabel { get; set; }
+    public string? EmailPlaceholder { get; set; }
+    public string? SubmitButton { get; set; }
+    public string? SubmittingLabel { get; set; }
+    public string? ErrorNotFound { get; set; }
+    public string? HelpNote { get; set; }
+    public string? LoginPrompt { get; set; }
+    public string? LoginLink { get; set; }
+    public string? PaymentResultTrackHint { get; set; }
+    public string? PaymentResultTrackLink { get; set; }
 }

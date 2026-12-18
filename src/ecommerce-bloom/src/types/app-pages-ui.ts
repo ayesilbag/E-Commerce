@@ -14,6 +14,22 @@ export interface GlobalUiContent {
   errorBoundaryTitle?: string | null;
   errorBoundaryMessage?: string | null;
   errorBoundaryReloadButton?: string | null;
+  cookieConsentTitle?: string | null;
+  cookieConsentMessage?: string | null;
+  cookieConsentAcceptLabel?: string | null;
+  cookieConsentAcceptAllLabel?: string | null;
+  cookieConsentManageLabel?: string | null;
+  cookieConsentRejectLabel?: string | null;
+  cookieConsentPolicyLink?: string | null;
+  cookieConsentSettingsTitle?: string | null;
+  cookieConsentSettingsDescription?: string | null;
+  cookieConsentNecessaryLabel?: string | null;
+  cookieConsentNecessaryDescription?: string | null;
+  cookieConsentAnalyticsLabel?: string | null;
+  cookieConsentAnalyticsDescription?: string | null;
+  cookieConsentMarketingLabel?: string | null;
+  cookieConsentMarketingDescription?: string | null;
+  cookieConsentSaveLabel?: string | null;
 }
 
 export interface AuthUiContent {
@@ -46,6 +62,17 @@ export interface AuthUiContent {
   registerHasAccountText?: string | null;
   registerLoginLink?: string | null;
   registerKvkkConsentText?: string | null;
+  registerKvkkLinkLabel?: string | null;
+  registerKvkkConsentSuffix?: string | null;
+  registerMarketingLinkLabel?: string | null;
+  registerMarketingConsentPrefix?: string | null;
+  registerMarketingConsentSuffix?: string | null;
+  registerFirstNameLabel?: string | null;
+  registerLastNameLabel?: string | null;
+  registerPasswordConfirmLabel?: string | null;
+  registerPasswordConfirmPlaceholder?: string | null;
+  registerPasswordMismatchMessage?: string | null;
+  registerTurnstileRequiredMessage?: string | null;
   forgotTitle?: string | null;
   forgotSubtitle?: string | null;
   forgotSuccessTitle?: string | null;
@@ -117,6 +144,11 @@ export interface CartUiContent {
   checkoutButton?: string | null;
   loginRequiredNote?: string | null;
   loginAndContinueButton?: string | null;
+  guestCheckoutButton?: string | null;
+  guestCheckoutDialogTitle?: string | null;
+  guestCheckoutDialogSubtitle?: string | null;
+  guestCheckoutLoginTab?: string | null;
+  guestCheckoutRegisterTab?: string | null;
 }
 
 export interface WishlistUiContent {
@@ -183,12 +215,16 @@ export interface CheckoutUiContent {
   addressTabLabel?: string | null;
   paymentTabLabel?: string | null;
   savedAddressesTitle?: string | null;
+  guestCheckoutTitle?: string | null;
+  guestCheckoutSubtitle?: string | null;
   noAddressYet?: string | null;
   defaultAddressBadge?: string | null;
   phonePrefix?: string | null;
   addAddressTitle?: string | null;
   fullNameLabel?: string | null;
   fullNamePlaceholder?: string | null;
+  emailLabel?: string | null;
+  emailPlaceholder?: string | null;
   phoneLabel?: string | null;
   addressLabel?: string | null;
   addressPlaceholder?: string | null;
@@ -239,6 +275,9 @@ export interface CheckoutUiContent {
   loginLink?: string | null;
   havaleSuccessTitle?: string | null;
   havaleSuccessDescription?: string | null;
+  paymentKvkkNoticePrefix?: string | null;
+  paymentKvkkNoticeLinkLabel?: string | null;
+  paymentKvkkNoticeSuffix?: string | null;
   orderDetailLoadError?: string | null;
   orderNotFound?: string | null;
   backToAccountButton?: string | null;
@@ -347,6 +386,8 @@ export interface ProductUiContent {
   addedToCartTitle?: string | null;
   addedToCartDescription?: string | null;
   shareCopiedToast?: string | null;
+  buyNowButton?: string | null;
+  highlightsTitle?: string | null;
   breadcrumbHome?: string | null;
   breadcrumbShop?: string | null;
   saleBadge?: string | null;
@@ -438,4 +479,22 @@ export interface AppPagesUiContent {
   product?: ProductUiContent | null;
   category?: CategoryUiContent | null;
   context?: ContextUiContent | null;
+  trackOrder?: TrackOrderUiContent | null;
+}
+
+export interface TrackOrderUiContent {
+  pageTitle?: string | null;
+  pageSubtitle?: string | null;
+  orderNumberLabel?: string | null;
+  orderNumberPlaceholder?: string | null;
+  emailLabel?: string | null;
+  emailPlaceholder?: string | null;
+  submitButton?: string | null;
+  submittingLabel?: string | null;
+  errorNotFound?: string | null;
+  helpNote?: string | null;
+  loginPrompt?: string | null;
+  loginLink?: string | null;
+  paymentResultTrackHint?: string | null;
+  paymentResultTrackLink?: string | null;
 }

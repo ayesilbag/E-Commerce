@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import PageLayout from "@/components/layout/PageLayout";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/contexts/CartContext";
 import { useWishlist } from "@/contexts/WishlistContext";
@@ -84,10 +83,9 @@ const Account = () => {
   const displayName = user.fullName || guestNameFallback;
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <Navbar />
-      <main className="flex-1 py-4 xs:py-6 sm:py-8 md:py-10 lg:py-12">
-        <div className="container-custom px-2 xs:px-4 sm:px-6">
+    <PageLayout>
+      <section className="page-section">
+        <div className="container-custom">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4 xs:gap-6 md:gap-8">
 
             {/* Account sidebar */}
@@ -355,9 +353,8 @@ const Account = () => {
             </div>
           </div>
         </div>
-      </main>
-      <Footer />
-    </div>
+      </section>
+    </PageLayout>
   );
 };
 

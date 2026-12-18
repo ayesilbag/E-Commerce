@@ -77,7 +77,7 @@ public static class DependencyInjection
 
         services.AddFluentEmail(configuration);
         services.AddSingleton<EmailTemplateRenderer>();
-        services.AddTransient<IEmailSender<ApplicationUser>, FluentEmailSender>();
+        services.AddSingleton<IEmailSender<ApplicationUser>, FluentEmailSender>();
 
         services.Configure<RateLimitSettings>(configuration.GetSection("RateLimitSettings"));
 
@@ -89,6 +89,9 @@ public static class DependencyInjection
         services.AddScoped<IS3Service, S3Service>();
 
         services.Configure<PaymentsOptions>(configuration.GetSection(PaymentsOptions.SectionName));
+        services.Configure<TurnstileOptions>(configuration.GetSection(TurnstileOptions.SectionName));
+        services.AddHttpClient(nameof(TurnstileVerifier));
+        services.AddSingleton<ITurnstileVerifier, TurnstileVerifier>();
         services.AddScoped<IPaymentClientResolver, PaymentClientResolver>();
         services.AddScoped<IIyzicoCheckoutService, IyzicoCheckoutService>();
 

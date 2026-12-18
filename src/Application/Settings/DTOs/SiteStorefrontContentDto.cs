@@ -198,4 +198,5 @@ public class NavbarUiDto
     public string? GreetingPrefix { get; set; }
     public string? GuestNameFallback { get; set; }
     public IReadOnlyList<FooterLinkDto> PrimaryLinks { get; set; } = [];
+    public IReadOnlyList<FooterLinkDto> UtilityLinks { get; set; } = [];
 }

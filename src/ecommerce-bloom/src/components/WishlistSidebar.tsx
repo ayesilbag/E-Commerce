@@ -2,16 +2,18 @@ import { useWishlist } from "@/contexts/WishlistContext";
 import { useCart } from "@/contexts/CartContext";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
-import { Heart, ShoppingBag, Trash2, X } from "lucide-react";
+import { ArrowRight, Heart, ShoppingBag, Trash2, X } from "lucide-react";
 import {
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
-  SheetFooter,
-  SheetClose
+  SheetClose,
 } from "@/components/ui/sheet";
+import { getImageUrl } from "@/lib/product-utils";
+import { preventAutoFocusScroll } from "@/lib/focus-utils";
 import { uiLabel, useAppPagesUi } from "@/hooks/useAppPagesUi";
+import { toast } from "sonner";
 
 interface WishlistSidebarProps {
   open: boolean;
@@ -25,113 +27,183 @@ const WishlistSidebar = ({ open, onClose }: WishlistSidebarProps) => {
   const global = useAppPagesUi()?.global;
   const closeLabel = uiLabel(global?.closeLabel);
   const productFallback = uiLabel(global?.productFallbackName);
-  const titlePrefix = uiLabel(wishlist?.sidebarTitlePrefix);
+  const titlePrefix = uiLabel(wishlist?.sidebarTitlePrefix) ?? "Favorilerim";
+  const addToCartLabel = uiLabel(wishlist?.sidebarAddToCartLabel) ?? "Sepete Ekle";
+  const exploreButton =
+    uiLabel(wishlist?.sidebarExploreButton) ??
+    uiLabel(wishlist?.pageStartShopping) ??
+    "Alışverişe Başla";
+  const addAllLabel = uiLabel(wishlist?.pageAddAllToCart) ?? "Tümünü Sepete Ekle";
+  const productUnit = uiLabel(wishlist?.pageProductUnit) ?? "ürün";
+  const viewAllLabel = uiLabel(wishlist?.pageTitle) ?? "Tüm Favoriler";
 
-  const handleAddToCart = (product: any) => {
-    addToCart(product);
+  const handleAddAllToCart = async () => {
+    try {
+      for (const product of wishlistItems) {
+        await addToCart(product);
+      }
+      if (uiLabel(wishlist?.addAllSuccessToast)) {
+        toast.success(wishlist!.addAllSuccessToast!);
+      }
+    } catch {
+      if (uiLabel(wishlist?.addAllErrorToast)) {
+        toast.error(wishlist!.addAllErrorToast!);
+      }
+    }
   };
 
   return (
     <Sheet open={open} onOpenChange={onClose}>
-      <SheetContent className="w-full max-w-sm sm:max-w-md flex flex-col p-3 xs:p-4 md:p-6">
-        {titlePrefix && (
-        <SheetHeader className="space-y-0.5 pr-6">
-          <SheetTitle className="flex items-center gap-2 text-sm">
-            <Heart className="h-4 xs:h-5 md:h-5 w-4 xs:w-5 md:w-5 fill-red-500 text-red-500" />
-            {titlePrefix} ({wishlistCount})
-          </SheetTitle>
-        </SheetHeader>
-        )}
-        <SheetClose className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none">
-          <X className="h-4 w-4" />
-          {closeLabel && <span className="sr-only">{closeLabel}</span>}
-        </SheetClose>
+      <SheetContent
+        className="flex h-full w-full flex-col gap-0 border-l-0 p-0 shadow-2xl sm:w-[400px] sm:max-w-[400px]"
+        onCloseAutoFocus={preventAutoFocusScroll}
+      >
+        {/* Header */}
+        <div className="shrink-0 border-b border-border/60 bg-background/95 px-5 pb-3 pt-4 backdrop-blur-sm">
+          <SheetHeader className="space-y-0 pr-10">
+            <SheetTitle className="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-red-500/10 text-red-500">
+                <Heart className="h-4 w-4 fill-current" />
+              </span>
+              <span className="flex items-center gap-2">
+                {titlePrefix}
+                {wishlistCount > 0 && (
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] font-semibold text-white tabular-nums">
+                    {wishlistCount}
+                  </span>
+                )}
+              </span>
+            </SheetTitle>
+          </SheetHeader>
+          <SheetClose className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-muted/80 text-muted-foreground opacity-100 ring-offset-background transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2">
+            <X className="h-4 w-4" />
+            {closeLabel && <span className="sr-only">{closeLabel}</span>}
+          </SheetClose>
+        </div>
 
         {wishlistItems.length === 0 ? (
-          <div className="flex flex-col items-center justify-center flex-1 py-8 xs:py-10 md:py-12">
-            <Heart className="h-12 xs:h-14 md:h-16 w-12 xs:w-14 md:w-16 text-muted-foreground/50 mb-3 xs:mb-4 md:mb-4" />
+          <div className="flex flex-1 flex-col items-center justify-center px-6 py-16">
+            <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-2xl bg-muted/60">
+              <Heart className="h-9 w-9 text-muted-foreground/50" />
+            </div>
             {uiLabel(wishlist?.sidebarEmptyTitle) && (
-              <p className="text-sm font-medium text-muted-foreground mb-1">{wishlist!.sidebarEmptyTitle}</p>
+              <p className="mb-1 text-base font-semibold text-foreground">
+                {wishlist!.sidebarEmptyTitle}
+              </p>
             )}
             {uiLabel(wishlist?.sidebarEmptyDescription) && (
-              <p className="text-xs xs:text-sm md:text-sm text-muted-foreground text-center mb-4 xs:mb-6 md:mb-6">{wishlist!.sidebarEmptyDescription}</p>
+              <p className="mb-8 max-w-[240px] text-center text-sm leading-relaxed text-muted-foreground">
+                {wishlist!.sidebarEmptyDescription}
+              </p>
             )}
-            {uiLabel(wishlist?.sidebarExploreButton) && (
             <SheetClose asChild>
               <Link to="/shop">
-                <Button variant="outline" className="text-sm h-9">{wishlist!.sidebarExploreButton}</Button>
+                <Button className="btn-gradient gap-2 rounded-full px-6 shadow-md shadow-primary/20">
+                  {exploreButton}
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
               </Link>
             </SheetClose>
-            )}
           </div>
         ) : (
-          <>
-            <div className="flex-1 overflow-y-auto py-4 xs:py-6 md:py-6">
-              <div className="space-y-3 xs:space-y-4 md:space-y-4">
+          <div className="flex min-h-0 flex-1 flex-col">
+            {/* Items */}
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+              <div className="space-y-4">
                 {wishlistItems.map((item) => (
-                  <div key={item.id} className="flex gap-2 xs:gap-3 md:gap-4 border-b pb-3 xs:pb-4 md:pb-4">
-                    <div className="h-20 xs:h-24 md:h-24 w-20 xs:w-24 md:w-24 flex-shrink-0 rounded-md border overflow-hidden">
+                  <article
+                    key={item.id}
+                    className="flex gap-4 border-b border-border/50 pb-4 last:border-0 last:pb-0"
+                  >
+                    <Link
+                      to={`/product/${item.id}`}
+                      onClick={onClose}
+                      className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-muted ring-1 ring-border/40"
+                    >
                       <img
-                        src={item.image}
-                        alt={item.name || productFallback || ''}
+                        src={getImageUrl(item.image)}
+                        alt={item.name || productFallback || ""}
                         className="h-full w-full object-cover object-center"
                       />
-                    </div>
-                    <div className="flex flex-1 flex-col">
-                      <div>
-                        <div className="flex justify-between text-xs font-medium gap-1">
-                          <h3>
-                            <Link to={`/product/${item.id}`} onClick={onClose} className="hover:text-primary line-clamp-2">
-                              {item.name || productFallback}
-                            </Link>
-                          </h3>
-                          <p className="flex-shrink-0">₺{item.price.toFixed(2)}</p>
-                        </div>
-                        {item.description && (
-                        <p className="mt-0.5 xs:mt-1 md:mt-1 text-xs text-muted-foreground line-clamp-1">
-                          {item.description}
+                    </Link>
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <div className="flex items-start justify-between gap-3">
+                        <h3 className="min-w-0 flex-1 text-[15px] font-medium leading-snug">
+                          <Link
+                            to={`/product/${item.id}`}
+                            onClick={onClose}
+                            className="line-clamp-2 text-foreground transition-colors hover:text-primary"
+                          >
+                            {item.name || productFallback}
+                          </Link>
+                        </h3>
+                        <p className="shrink-0 text-[15px] font-semibold tabular-nums text-foreground">
+                          ₺{item.price.toFixed(2)}
                         </p>
-                        )}
                       </div>
-                      <div className="flex flex-1 items-end justify-between mt-1 xs:mt-2 md:mt-2">
-                        {uiLabel(wishlist?.sidebarAddToCartLabel) && (
+
+                      <div className="mt-2 flex items-center justify-between">
                         <Button
                           variant="outline"
                           size="sm"
-                          className="flex items-center gap-0.5 xs:gap-1 md:gap-1 text-xs xs:text-xs md:text-sm h-6 xs:h-7 md:h-8 px-2 xs:px-2.5 md:px-3"
-                          onClick={() => handleAddToCart(item)}
+                          className="h-8 gap-1.5 rounded-lg border-border/60 px-3 text-xs font-medium"
+                          onClick={() => addToCart(item)}
                         >
-                          <ShoppingBag className="h-3 xs:h-3 md:h-3.5 w-3 xs:w-3 md:w-3.5" />
-                          <span className="hidden xs:inline">{wishlist!.sidebarAddToCartLabel}</span>
+                          <ShoppingBag className="h-3.5 w-3.5" />
+                          {addToCartLabel}
                         </Button>
-                        )}
                         <Button
                           variant="ghost"
-                          size="sm"
+                          size="icon"
                           onClick={() => removeFromWishlist(item.id)}
-                          className="text-red-500 hover:text-red-600 hover:bg-red-50 h-6 w-6 xs:h-7 xs:w-7 md:h-8 md:w-8 p-0"
+                          className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                          aria-label="Remove"
                         >
-                          <Trash2 className="h-3 xs:h-3.5 md:h-4 w-3 xs:w-3.5 md:w-4" />
+                          <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
                     </div>
-                  </div>
+                  </article>
                 ))}
               </div>
             </div>
 
-            {uiLabel(wishlist?.sidebarContinueButton) && (
-            <SheetFooter className="border-t pt-3 xs:pt-4 md:pt-4">
-              <div className="w-full space-y-3 xs:space-y-4 md:space-y-4">
+            {/* Footer */}
+            <div className="shrink-0 border-t border-border/60 bg-background px-5 py-3">
+              <div className="mb-2.5 flex items-end justify-between gap-4">
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground">Toplam</p>
+                  <p className="text-xl font-bold tabular-nums tracking-tight text-foreground">
+                    {wishlistCount} {productUnit}
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Button
+                  size="lg"
+                  className="btn-gradient h-11 w-full rounded-xl text-sm font-semibold shadow-lg shadow-primary/25"
+                  onClick={handleAddAllToCart}
+                >
+                  <ShoppingBag className="h-4 w-4" />
+                  {addAllLabel}
+                </Button>
+
                 <SheetClose asChild>
-                  <Button className="w-full bg-primary text-primary-foreground h-9 text-sm">
-                    {wishlist!.sidebarContinueButton}
-                  </Button>
+                  <Link to="/wishlist" className="block">
+                    <Button
+                      variant="ghost"
+                      size="lg"
+                      className="h-9 w-full rounded-xl text-sm font-medium text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                    >
+                      {viewAllLabel}
+                      <ArrowRight className="h-4 w-4" />
+                    </Button>
+                  </Link>
                 </SheetClose>
               </div>
-            </SheetFooter>
-            )}
-          </>
+            </div>
+          </div>
         )}
       </SheetContent>
     </Sheet>

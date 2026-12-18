@@ -1,24 +1,31 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
-  ChevronRight,
   Building2,
   Copy,
   CheckCheck,
   Shield,
   Loader2,
   ExternalLink,
+  Truck,
+  CreditCard,
+  ArrowLeft,
+  Lock,
 } from "lucide-react";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import PageLayout from "@/components/layout/PageLayout";
 import PaymentComplianceLogos from "@/components/PaymentComplianceLogos";
 import CheckoutLegalConsent from "@/components/CheckoutLegalConsent";
+import CheckoutStepTabs from "@/components/checkout/CheckoutStepTabs";
+import CheckoutOrderSummary from "@/components/checkout/CheckoutOrderSummary";
+import CheckoutMobileBar from "@/components/checkout/CheckoutMobileBar";
+import CheckoutPaymentKvkkNotice from "@/components/checkout/CheckoutPaymentKvkkNotice";
 import { useSiteSettings } from "@/contexts/SiteSettingsContext";
 import { getImageUrl } from "@/lib/product-utils";
 import { useCart } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
-import { createOrder } from "@/services/orders.service";
+import { createOrder, type CreateOrderRequest } from "@/services/orders.service";
 import { getShippingMethods, type ShippingMethod } from "@/services/shipping.service";
 import {
   getBankAccounts,
@@ -30,7 +37,8 @@ import {
 } from "@/services/payments.service";
 import type { IyzicoClient } from "@/types/iyzico";
 import { toast } from "sonner";
-import { uiLabel, useAppPagesUi } from "@/hooks/useAppPagesUi";
+import { uiLabel, uiLabelOr, useAppPagesUi } from "@/hooks/useAppPagesUi";
+import { getGuestAddress } from "@/lib/guest-checkout";
 
 type PaymentMethod = "iyzico" | "havale";
 
@@ -39,7 +47,7 @@ const PENDING_ORDER_KEY = "bizdenalbizdensat_pending_iyzico_order";
 const OrderPayment = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { cartTotal, cartItems, refreshCart } = useCart();
+  const { cartTotal, cartItems, refreshCart, clearCart } = useCart();
   const { isAuthenticated } = useAuth();
   const siteSettings = useSiteSettings();
   const checkout = useAppPagesUi()?.checkout;
@@ -47,6 +55,9 @@ const OrderPayment = () => {
   const iyzicoLogoUrl = siteSettings.paymentCompliance?.iyzicoPayLogoUrl;
 
   const selectedAddressId = location.state?.selectedAddressId ?? null;
+  const guestAddressId = location.state?.guestAddressId ?? null;
+  const guestAddress = guestAddressId ? getGuestAddress(guestAddressId) : undefined;
+  const effectiveAddressId = isAuthenticated ? selectedAddressId : guestAddressId;
 
   const [cargoOptions, setCargoOptions] = useState<ShippingMethod[]>([]);
   const [bankAccounts, setBankAccounts] = useState<BankAccount[]>([]);
@@ -59,7 +70,6 @@ const OrderPayment = () => {
 
   const [selectedCargo, setSelectedCargo] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("iyzico");
-  const [selectedBank, setSelectedBank] = useState("");
   const [contractsAccepted, setContractsAccepted] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [copiedIban, setCopiedIban] = useState<string | null>(null);
@@ -70,15 +80,26 @@ const OrderPayment = () => {
   } | null>(null);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
-    if (!selectedAddressId) {
+    if (!effectiveAddressId) {
       const description = uiLabel(checkout?.selectAddressError);
       if (description) {
         toast.error(uiLabel(global?.errorTitle) ?? "", { description });
       }
       navigate("/order");
+      return;
     }
-  }, [isAuthenticated, selectedAddressId, navigate, checkout?.selectAddressError, global?.errorTitle]);
+    if (!isAuthenticated && !guestAddress) {
+      navigate("/order");
+    }
+  }, [
+    isAuthenticated,
+    selectedAddressId,
+    effectiveAddressId,
+    guestAddress,
+    navigate,
+    checkout?.selectAddressError,
+    global?.errorTitle,
+  ]);
 
   useEffect(() => {
     getShippingMethods()
@@ -100,9 +121,6 @@ const OrderPayment = () => {
       .then((res) => {
         const accounts = res.data || [];
         setBankAccounts(accounts);
-        if (accounts.length > 0) {
-          setSelectedBank(accounts[0].id);
-        }
       })
       .catch(() => {
         const msg = uiLabel(checkout?.bankAccountsLoadError);
@@ -168,20 +186,54 @@ const OrderPayment = () => {
     };
   };
 
+  const buildCreateOrderPayload = (
+    paymentType: CreateOrderRequest["paymentMethod"]["type"]
+  ): CreateOrderRequest => {
+    const base = {
+      shippingMethod: buildShippingMethod(),
+      paymentMethod: { type: paymentType },
+      notes: null as string | null,
+    };
+
+    if (isAuthenticated) {
+      return {
+        ...base,
+        shippingAddressId: effectiveAddressId!,
+      };
+    }
+
+    if (!guestAddress?.email?.trim()) {
+      throw new Error("Misafir sipariş için e-posta adresi gereklidir");
+    }
+
+    return {
+      ...base,
+      shippingAddress: {
+        fullName: guestAddress.fullName,
+        email: guestAddress.email.trim(),
+        phone: guestAddress.phone,
+        address: guestAddress.address,
+        city: guestAddress.city,
+        district: guestAddress.district,
+        postalCode: guestAddress.postalCode,
+        country: guestAddress.country,
+      },
+      items: cartItems.map((item) => ({
+        productId: item.product.id,
+        quantity: item.quantity,
+      })),
+    };
+  };
+
   const handleIyzicoPay = async () => {
-    if (!selectedAddressId) {
+    if (!effectiveAddressId || (!isAuthenticated && !guestAddress)) {
       const description = uiLabel(checkout?.selectAddressError);
       if (description) toast.error(uiLabel(global?.errorTitle) ?? "", { description });
       navigate("/order");
       return;
     }
 
-    const orderResponse = await createOrder({
-      shippingAddressId: selectedAddressId,
-      shippingMethod: buildShippingMethod(),
-      paymentMethod: { type: "iyzico" },
-      notes: null,
-    });
+    const orderResponse = await createOrder(buildCreateOrderPayload("iyzico"));
 
     const order = orderResponse.data?.order;
     if (!order?.id) {
@@ -201,23 +253,21 @@ const OrderPayment = () => {
     });
 
     await refreshCart?.();
+    if (!isAuthenticated) {
+      await clearCart();
+    }
     redirectToIyzicoPayment(initData.paymentPageUrl);
   };
 
   const handleHavalePay = async () => {
-    if (!selectedAddressId) {
+    if (!effectiveAddressId || (!isAuthenticated && !guestAddress)) {
       const description = uiLabel(checkout?.selectAddressError);
       if (description) toast.error(uiLabel(global?.errorTitle) ?? "", { description });
       navigate("/order");
       return;
     }
 
-    const orderResponse = await createOrder({
-      shippingAddressId: selectedAddressId,
-      shippingMethod: buildShippingMethod(),
-      paymentMethod: { type: "bank_transfer" },
-      notes: null,
-    });
+    const orderResponse = await createOrder(buildCreateOrderPayload("bank_transfer"));
 
     const order = orderResponse.data?.order;
     const instructions = orderResponse.data?.paymentInstructions;
@@ -229,6 +279,9 @@ const OrderPayment = () => {
     }
 
     await refreshCart?.();
+    if (!isAuthenticated) {
+      await clearCart();
+    }
 
     if (instructions) {
       setHavaleInstructions({
@@ -252,11 +305,6 @@ const OrderPayment = () => {
   };
 
   const handleSubmit = async () => {
-    if (!isAuthenticated) {
-      navigate("/login", { state: { from: "/order/payment" } });
-      return;
-    }
-
     if (!contractsAccepted) {
       const title = uiLabel(checkout?.validationErrorTitle) ?? uiLabel(global?.errorTitle);
       const description = uiLabel(checkout?.contractsRequiredMessage);
@@ -289,58 +337,100 @@ const OrderPayment = () => {
 
   const iyzicoPayLabel =
     uiLabel(checkout?.iyzicoPayButton)?.replace("{amount}", totalAmount.toFixed(2)) ??
-    uiLabel(checkout?.iyzicoPayButton);
+    uiLabelOr(checkout?.iyzicoPayButton, `${totalAmount.toFixed(2)} TL Öde`);
+
+  const submitButtonLabel =
+    paymentMethod === "iyzico"
+      ? iyzicoPayLabel
+      : uiLabelOr(checkout?.createOrderBankTransferButton, "Siparişi Oluştur");
+
+  const submitProcessingLabel =
+    paymentMethod === "iyzico"
+      ? uiLabelOr(checkout?.iyzicoRedirectingLabel, "Yönlendiriliyor…")
+      : uiLabelOr(checkout?.createOrderBankTransferSubmitting, "Oluşturuluyor…");
 
   if (havaleInstructions) {
     return (
-      <div className="min-h-screen flex flex-col bg-muted">
-        <Navbar />
-        <main className="flex-1 py-8 px-4">
-          <div className="max-w-lg mx-auto bg-card rounded-lg shadow-sm p-6 space-y-4">
+      <PageLayout variant="checkout">
+        <div className="content-form max-w-lg">
+          <div className="bg-card rounded-2xl shadow-sm border border-border/60 p-6 sm:p-8 space-y-5">
             {uiLabel(checkout?.havaleInstructionsTitle) && (
-              <h1 className="text-base font-semibold text-foreground">{checkout!.havaleInstructionsTitle}</h1>
+              <h1 className="text-lg font-semibold text-foreground">
+                {checkout!.havaleInstructionsTitle}
+              </h1>
             )}
             {uiLabel(checkout?.orderNumberLabel) && (
               <p className="text-sm text-muted-foreground">
-                {checkout!.orderNumberLabel} <strong>{havaleInstructions.orderNumber}</strong>
+                {checkout!.orderNumberLabel}{" "}
+                <strong className="text-foreground">{havaleInstructions.orderNumber}</strong>
               </p>
             )}
-            <p className="text-sm text-foreground">{havaleInstructions.message}</p>
-            {havaleInstructions.accounts.map((account) => (
-              <div key={account.id} className="border rounded-lg p-4 text-sm space-y-1">
-                <p className="font-semibold">{account.bankName}</p>
-                <p>{account.accountHolder}</p>
-                <p className="font-mono text-xs">{account.iban}</p>
-              </div>
-            ))}
+            <p className="text-sm text-foreground leading-relaxed">{havaleInstructions.message}</p>
+            <div className="space-y-3">
+              {havaleInstructions.accounts.map((account) => (
+                <div
+                  key={account.id}
+                  className="border border-border rounded-xl p-4 text-sm space-y-1 bg-muted/30"
+                >
+                  <p className="font-semibold text-foreground">{account.bankName}</p>
+                  <p className="text-muted-foreground">{account.accountHolder}</p>
+                  <p className="font-mono text-xs text-foreground">{account.iban}</p>
+                </div>
+              ))}
+            </div>
             {uiLabel(checkout?.goToOrdersButton) && (
               <Button
-                className="w-full bg-primary hover:bg-primary/90"
+                className="w-full rounded-xl h-11"
                 onClick={() => navigate("/orders")}
               >
                 {checkout!.goToOrdersButton}
               </Button>
             )}
           </div>
-        </main>
-        <Footer />
-      </div>
+        </div>
+      </PageLayout>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-muted">
-      <Navbar />
+    <PageLayout
+      variant="checkout"
+      mobileBarOffset
+      mobileBar={
+        <CheckoutMobileBar
+          totalLabel={uiLabelOr(checkout?.grandTotalLabel, "Genel Toplam")}
+          totalAmount={totalAmount}
+          actionLabel={submitButtonLabel}
+          processingLabel={submitProcessingLabel}
+          onAction={handleSubmit}
+          disabled={loadingPaymentMeta || loadingCargo}
+          isProcessing={isProcessing}
+          actionIcon={paymentMethod === "iyzico" ? <ExternalLink className="w-4 h-4" /> : undefined}
+          aboveAction={
+            <CheckoutLegalConsent
+              checked={contractsAccepted}
+              onCheckedChange={setContractsAccepted}
+            />
+          }
+          belowAction={<CheckoutPaymentKvkkNotice />}
+        />
+      }
+    >
+      <div className="content-medium">
+          <CheckoutStepTabs
+            activeStep={2}
+            addressLabel={uiLabelOr(checkout?.addressTabLabel, "ADRES BİLGİLERİ")}
+            paymentLabel={uiLabelOr(checkout?.paymentTabLabel, "ÖDEME BİLGİLERİ")}
+            onAddressClick={() => navigate("/order")}
+          />
 
-      <main className="flex-1 py-6 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-6xl mx-auto">
           {!isAuthenticated && uiLabel(checkout?.alreadyHaveAccountText) && (
-            <div className="bg-card rounded-lg px-5 py-3 mb-4 flex items-center justify-between text-sm text-muted-foreground shadow-sm">
+            <div className="rounded-2xl border border-border/60 bg-card px-5 py-3.5 mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm text-muted-foreground shadow-sm">
               <span>{checkout!.alreadyHaveAccountText}</span>
               {uiLabel(checkout?.loginLink) && (
                 <button
                   type="button"
-                  className="text-primary font-semibold hover:underline"
+                  className="text-primary font-semibold hover:underline shrink-0"
                   onClick={() => navigate("/login", { state: { from: "/order/payment" } })}
                 >
                   {checkout!.loginLink}
@@ -349,327 +439,334 @@ const OrderPayment = () => {
             </div>
           )}
 
-          <div className="flex flex-col lg:flex-row gap-4">
-            <div className="flex-1 space-y-3">
-              <div className="flex rounded-lg overflow-hidden shadow-sm">
-                {uiLabel(checkout?.addressTabLabel) && (
-                  <button
-                    type="button"
-                    onClick={() => navigate("/order")}
-                    className="flex-1 py-4 text-sm font-semibold tracking-wide transition-colors bg-gray-200 text-muted-foreground hover:bg-gray-300"
-                  >
-                    {checkout!.addressTabLabel}
-                  </button>
-                )}
-                {uiLabel(checkout?.paymentTabLabel) && (
-                  <button
-                    type="button"
-                    className="flex-1 py-4 text-sm font-semibold tracking-wide bg-primary text-white"
-                  >
-                    {checkout!.paymentTabLabel}
-                  </button>
-                )}
-              </div>
+          <div className="flex flex-col lg:flex-row gap-4 lg:gap-6">
+            <div className="lg:hidden">
+              <CheckoutOrderSummary
+                compact
+                title={uiLabelOr(checkout?.orderSummaryTitle, "Sipariş Özeti")}
+                cartItems={cartItems}
+                cartTotal={cartTotal}
+                shippingCost={shippingCost}
+                totalAmount={totalAmount}
+                cartTotalLabel={uiLabelOr(checkout?.cartTotalLabel, "Sepet Toplamı")}
+                shippingFeeLabel={uiLabelOr(checkout?.shippingFeeLabel, "Kargo Ücreti")}
+                grandTotalLabel={uiLabelOr(checkout?.grandTotalLabel, "Genel Toplam")}
+              />
+            </div>
 
-              <div className="bg-card rounded-lg shadow-sm overflow-hidden">
-                {uiLabel(checkout?.shippingOptionsTitle) && (
-                  <button type="button" className="w-full flex items-center justify-between px-5 py-4 text-sm font-semibold text-foreground">
-                    <span>{checkout!.shippingOptionsTitle}</span>
-                    <ChevronRight className="w-4 h-4 text-muted-foreground rotate-90" />
-                  </button>
-                )}
-                <div className="px-5 pb-5">
-                  {loadingCargo ? (
-                    <div className="flex items-center justify-center py-6 gap-2 text-muted-foreground">
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      {uiLabel(checkout?.shippingLoadingLabel) && (
-                        <span className="text-sm">{checkout!.shippingLoadingLabel}</span>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      {cargoOptions.map((option) => {
-                        const optionKey = option.id ?? option.name;
-                        return (
-                          <label
-                            key={optionKey}
-                            className={`flex items-center gap-3 p-4 border-2 rounded-lg cursor-pointer transition-all ${
+            <div className="flex-1 space-y-4">
+              {/* Shipping */}
+              <div className="bg-card rounded-2xl shadow-sm border border-border/60 p-5 sm:p-6">
+                <h2 className="text-base font-semibold text-foreground flex items-center gap-2 mb-5">
+                  <Truck className="w-5 h-5 text-primary" />
+                  {uiLabelOr(checkout?.shippingOptionsTitle, "Kargo Seçenekleri")}
+                </h2>
+
+                {loadingCargo ? (
+                  <div className="flex items-center justify-center py-8 gap-2 text-muted-foreground">
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                    <span className="text-sm">
+                      {uiLabelOr(checkout?.shippingLoadingLabel, "Kargo seçenekleri yükleniyor…")}
+                    </span>
+                  </div>
+                ) : cargoOptions.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-6">
+                    Kargo seçeneği bulunamadı.
+                  </p>
+                ) : (
+                  <RadioGroup
+                    value={selectedCargo}
+                    onValueChange={setSelectedCargo}
+                    className="space-y-3"
+                  >
+                    {cargoOptions.map((option) => {
+                      const optionKey = option.id ?? option.name;
+                      return (
+                        <label key={optionKey} htmlFor={`cargo-${optionKey}`} className="cursor-pointer block">
+                          <div
+                            className={`flex items-start sm:items-center gap-3 sm:gap-4 p-3.5 sm:p-4 border-2 rounded-xl transition-all ${
                               selectedCargo === optionKey
-                                ? "border-primary bg-primary/10"
-                                : "border-border hover:border-border"
+                                ? "border-primary bg-primary/5 shadow-sm"
+                                : "border-border hover:border-primary/40"
                             }`}
                           >
-                            <input
-                              type="radio"
-                              name="cargo"
-                              value={optionKey}
-                              checked={selectedCargo === optionKey}
-                              onChange={() => setSelectedCargo(optionKey)}
-                              className="accent-primary"
-                            />
-                            <div className="flex-1">
-                              <p className="text-sm font-medium text-foreground">{option.name}</p>
-                              <p className="text-sm text-muted-foreground mt-0.5">
-                                {option.cost.toFixed(2)} TL
-                              </p>
+                            <RadioGroupItem value={optionKey} id={`cargo-${optionKey}`} className="mt-0.5 sm:mt-0" />
+                            <div className="flex-1 min-w-0">
+                              <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+                                <div className="min-w-0">
+                                  <p className="text-sm font-medium text-foreground">{option.name}</p>
+                                  {option.description && (
+                                    <p className="text-xs text-muted-foreground mt-0.5">{option.description}</p>
+                                  )}
+                                  {option.estimatedDays > 0 && (
+                                    <p className="text-xs text-muted-foreground mt-0.5">
+                                      Tahmini teslimat: {option.estimatedDays} gün
+                                    </p>
+                                  )}
+                                </div>
+                                <span className="text-sm font-semibold text-primary sm:text-foreground shrink-0">
+                                  {option.cost.toFixed(2)} TL
+                                </span>
+                              </div>
                             </div>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </RadioGroup>
+                )}
               </div>
 
-              <div className="bg-card rounded-lg shadow-sm overflow-hidden">
-                {uiLabel(checkout?.paymentOptionsTitle) && (
-                  <div className="px-5 py-4 border-b border-border">
-                    <p className="text-sm font-semibold text-foreground">{checkout!.paymentOptionsTitle}</p>
-                  </div>
-                )}
+              {/* Payment */}
+              <div className="bg-card rounded-2xl shadow-sm border border-border/60 overflow-hidden">
+                <div className="px-5 sm:px-6 py-4 border-b border-border/60 bg-muted/30">
+                  <h2 className="text-sm font-bold tracking-wide text-foreground uppercase flex items-center gap-2">
+                    <CreditCard className="w-4 h-4 text-primary" />
+                    {uiLabelOr(checkout?.paymentOptionsTitle, "ÖDEME SEÇENEKLERİ")}
+                  </h2>
+                </div>
 
-                <div className="px-5 py-4 space-y-3">
-                  <div className="mb-4">
-                    <CheckoutLegalConsent
-                      checked={contractsAccepted}
-                      onCheckedChange={setContractsAccepted}
-                    />
-                  </div>
+                <div className="p-5 sm:p-6 space-y-4">
+                <CheckoutLegalConsent
+                  checked={contractsAccepted}
+                  onCheckedChange={setContractsAccepted}
+                />
 
-                  {loadingPaymentMeta ? (
-                    <div className="flex items-center gap-2 text-muted-foreground py-4">
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      {uiLabel(checkout?.paymentLoadingLabel) && (
-                        <span className="text-sm">{checkout!.paymentLoadingLabel}</span>
-                      )}
-                    </div>
-                  ) : (
-                    <>
-                      <label
-                        className={`flex items-center gap-3 p-4 border-2 rounded-lg cursor-pointer transition-all ${
-                          paymentMethod === "iyzico"
-                            ? "border-primary bg-primary/10"
-                            : "border-border hover:border-border"
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name="paymentMethod"
-                          checked={paymentMethod === "iyzico"}
-                          onChange={() => setPaymentMethod("iyzico")}
-                          className="accent-primary flex-shrink-0"
-                        />
-                        <div className="flex items-center gap-2">
-                          {iyzicoLogoUrl ? (
-                            <img
-                              src={getImageUrl(iyzicoLogoUrl)}
-                              alt=""
-                              className="h-8 w-auto object-contain"
-                            />
-                          ) : (
-                            <span className="font-bold text-[#1a9b79] text-base">iyzico</span>
-                          )}
+                {loadingPaymentMeta ? (
+                  <div className="flex items-center gap-2 text-muted-foreground py-8 justify-center">
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                    <span className="text-sm">
+                      {uiLabelOr(checkout?.paymentLoadingLabel, "Ödeme seçenekleri yükleniyor…")}
+                    </span>
+                  </div>
+                ) : (
+                  <RadioGroup
+                    value={paymentMethod}
+                    onValueChange={(v) => setPaymentMethod(v as PaymentMethod)}
+                    className="space-y-3"
+                  >
+                    {/* iyzico */}
+                    <div>
+                      <label htmlFor="payment-iyzico" className="cursor-pointer block">
+                        <div
+                          className={`flex items-start sm:items-center gap-3 sm:gap-4 p-3.5 sm:p-4 border-2 rounded-xl transition-all ${
+                            paymentMethod === "iyzico"
+                              ? "border-primary bg-primary/5 shadow-sm"
+                              : "border-border hover:border-primary/40"
+                          }`}
+                        >
+                          <RadioGroupItem value="iyzico" id="payment-iyzico" className="mt-0.5 sm:mt-0" />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+                              {iyzicoLogoUrl ? (
+                                <img
+                                  src={getImageUrl(iyzicoLogoUrl)}
+                                  alt="iyzico ile öde"
+                                  className="h-7 w-auto object-contain self-start"
+                                />
+                              ) : (
+                                <span className="font-bold text-[#1a9b79] text-base">iyzico ile Öde</span>
+                              )}
+                              <PaymentComplianceLogos
+                                compliance={{
+                                  ...siteSettings.paymentCompliance,
+                                  iyzicoPayLogoUrl: undefined,
+                                }}
+                                className="flex items-center gap-2 flex-wrap"
+                                imgClassName="h-4 sm:h-5 w-auto object-contain opacity-80"
+                              />
+                            </div>
+                            <p className="text-xs text-muted-foreground mt-1.5">
+                              Kredi / banka kartı ile güvenli ödeme
+                            </p>
+                          </div>
+                          <Lock className="hidden sm:block w-4 h-4 text-primary shrink-0 opacity-60" />
                         </div>
                       </label>
 
                       {paymentMethod === "iyzico" && (
-                        <div className="ml-4 pl-3 border-l-2 border-primary/30 space-y-3">
+                        <div className="mt-3 ml-2 pl-4 border-l-2 border-primary/20 space-y-3">
                           {uiLabel(checkout?.iyzicoSecurityNote) && (
-                            <div className="flex items-start gap-2 bg-muted/50 border border-border rounded-lg px-3 py-3 text-xs text-foreground">
+                            <div className="flex items-start gap-2.5 bg-muted/50 border border-border rounded-xl px-4 py-3 text-xs text-foreground">
                               <Shield className="w-4 h-4 flex-shrink-0 mt-0.5 text-primary" />
                               <span>{checkout!.iyzicoSecurityNote}</span>
                             </div>
                           )}
 
-                          {iyzicoClients.length > 1 &&
-                            iyzicoClients.map((client) => (
-                              <label
-                                key={client.code}
-                                className={`flex items-center gap-3 p-3 border rounded-lg cursor-pointer ${
-                                  selectedIyzicoClient === client.code
-                                    ? "border-primary/50 bg-primary/10"
-                                    : "border-border"
-                                }`}
-                              >
-                                <input
-                                  type="radio"
-                                  name="iyzicoClient"
-                                  checked={selectedIyzicoClient === client.code}
-                                  onChange={() => setSelectedIyzicoClient(client.code)}
-                                  className="accent-primary"
-                                />
-                                <div>
-                                  <p className="text-sm font-medium">{client.name}</p>
-                                  <p className="text-xs text-muted-foreground">{client.currency}</p>
-                                </div>
-                              </label>
-                            ))}
-
-                          {iyzicoPayLabel && (
-                            <Button
-                              onClick={handleSubmit}
-                              disabled={isProcessing || !contractsAccepted}
-                              className="w-full bg-primary hover:bg-primary/90 text-white rounded-lg h-12 text-sm font-semibold disabled:opacity-50"
-                            >
-                              {isProcessing ? (
-                                <span className="flex items-center gap-2 justify-center">
-                                  <Loader2 className="w-4 h-4 animate-spin" />
-                                  {uiLabel(checkout?.iyzicoRedirectingLabel) ?? ""}
-                                </span>
-                              ) : (
-                                <span className="flex items-center gap-2 justify-center">
-                                  <ExternalLink className="w-4 h-4" />
-                                  {iyzicoPayLabel}
-                                </span>
-                              )}
-                            </Button>
+                          {iyzicoClients.length > 1 && (
+                            <div className="space-y-2">
+                              {iyzicoClients.map((client) => (
+                                <label
+                                  key={client.code}
+                                  htmlFor={`iyzico-client-${client.code}`}
+                                  className="cursor-pointer block"
+                                >
+                                  <div
+                                    className={`flex items-center gap-3 p-3 border rounded-xl transition-all ${
+                                      selectedIyzicoClient === client.code
+                                        ? "border-primary/50 bg-primary/5"
+                                        : "border-border hover:border-primary/30"
+                                    }`}
+                                  >
+                                    <input
+                                      type="radio"
+                                      id={`iyzico-client-${client.code}`}
+                                      name="iyzicoClient"
+                                      value={client.code}
+                                      checked={selectedIyzicoClient === client.code}
+                                      onChange={() => setSelectedIyzicoClient(client.code)}
+                                      className="accent-primary"
+                                    />
+                                    <div>
+                                      <p className="text-sm font-medium">{client.name}</p>
+                                      <p className="text-xs text-muted-foreground">{client.currency}</p>
+                                    </div>
+                                  </div>
+                                </label>
+                              ))}
+                            </div>
                           )}
                         </div>
                       )}
+                    </div>
 
-                      {bankTransferEnabled && (
-                        <>
-                          <label
-                            className={`flex items-center gap-3 p-4 border-2 rounded-lg cursor-pointer transition-all ${
+                    {/* Bank transfer */}
+                    {bankTransferEnabled && (
+                      <div>
+                        <label htmlFor="payment-havale" className="cursor-pointer block">
+                          <div
+                            className={`flex items-start sm:items-center gap-3 sm:gap-4 p-3.5 sm:p-4 border-2 rounded-xl transition-all ${
                               paymentMethod === "havale"
-                                ? "border-primary bg-primary/10"
-                                : "border-border hover:border-border"
+                                ? "border-primary bg-primary/5 shadow-sm"
+                                : "border-border hover:border-primary/40"
                             }`}
                           >
-                            <input
-                              type="radio"
-                              name="paymentMethod"
-                              checked={paymentMethod === "havale"}
-                              onChange={() => setPaymentMethod("havale")}
-                              className="accent-primary flex-shrink-0"
-                            />
-                            <Building2 className="w-5 h-5 text-blue-600 flex-shrink-0" />
-                            <div>
-                              {uiLabel(checkout?.bankTransferTitle) && (
-                                <p className="text-sm font-semibold text-foreground">{checkout!.bankTransferTitle}</p>
-                              )}
-                              {uiLabel(checkout?.bankTransferSubtitle) && (
-                                <p className="text-xs text-muted-foreground">{checkout!.bankTransferSubtitle}</p>
-                              )}
+                            <RadioGroupItem value="havale" id="payment-havale" className="mt-2 sm:mt-0" />
+                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 shrink-0">
+                              <Building2 className="w-5 h-5 text-blue-600" />
                             </div>
-                          </label>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-semibold text-foreground">
+                                {uiLabelOr(checkout?.bankTransferTitle, "Havale / EFT")}
+                              </p>
+                              <p className="text-xs text-muted-foreground mt-0.5">
+                                {uiLabelOr(
+                                  checkout?.bankTransferSubtitle,
+                                  "Banka hesabına havale ile ödeme"
+                                )}
+                              </p>
+                            </div>
+                          </div>
+                        </label>
 
-                          {paymentMethod === "havale" && (
-                            <div className="ml-4 pl-3 border-l-2 border-blue-200 space-y-3">
-                              {uiLabel(checkout?.bankTransferNote) && (
-                                <p className="text-xs text-muted-foreground">{checkout!.bankTransferNote}</p>
-                              )}
-                              {loadingBanks ? (
-                                <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-                              ) : (
-                                bankAccounts.map((account) => (
-                                  <div
-                                    key={account.id}
-                                    className="border rounded-lg p-3 text-xs text-muted-foreground"
-                                  >
-                                    <p className="font-semibold text-foreground">{account.bankName}</p>
-                                    <p className="font-mono mt-1">{account.iban}</p>
-                                    {uiLabel(checkout?.copyIbanButton) && (
-                                      <button
-                                        type="button"
-                                        onClick={() => handleCopyIban(account.iban, account.id)}
-                                        className="mt-2 text-blue-600 flex items-center gap-1"
-                                      >
-                                        {copiedIban === account.id ? (
-                                          <CheckCheck className="w-3 h-3" />
-                                        ) : (
-                                          <Copy className="w-3 h-3" />
-                                        )}
-                                        {checkout!.copyIbanButton}
-                                      </button>
-                                    )}
-                                  </div>
-                                ))
-                              )}
-                              {uiLabel(checkout?.createOrderBankTransferButton) && (
-                                <Button
-                                  onClick={handleSubmit}
-                                  disabled={isProcessing}
-                                  className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-lg h-12 text-sm font-semibold"
+                        {paymentMethod === "havale" && (
+                          <div className="mt-3 ml-2 pl-4 border-l-2 border-blue-200/60 space-y-3">
+                            {uiLabel(checkout?.bankTransferNote) && (
+                              <p className="text-xs text-muted-foreground leading-relaxed">
+                                {checkout!.bankTransferNote}
+                              </p>
+                            )}
+                            {loadingBanks ? (
+                              <div className="flex items-center gap-2 text-muted-foreground py-2">
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                                <span className="text-xs">Hesap bilgileri yükleniyor…</span>
+                              </div>
+                            ) : bankAccounts.length === 0 ? (
+                              <p className="text-xs text-muted-foreground">Banka hesabı tanımlı değil.</p>
+                            ) : (
+                              bankAccounts.map((account) => (
+                                <div
+                                  key={account.id}
+                                  className="border border-border rounded-xl p-4 text-xs bg-muted/30"
                                 >
-                                  {isProcessing
-                                    ? (uiLabel(checkout?.createOrderBankTransferSubmitting) ??
-                                      checkout!.createOrderBankTransferButton)
-                                    : checkout!.createOrderBankTransferButton}
-                                </Button>
-                              )}
-                            </div>
-                          )}
-                        </>
-                      )}
-                    </>
-                  )}
-                </div>
-
-                <div className="px-5 pb-4">
-                  <PaymentComplianceLogos
-                    compliance={siteSettings.paymentCompliance}
-                    className="flex flex-wrap items-center gap-3 pt-2 border-t border-border"
-                    imgClassName="h-6 w-auto object-contain"
-                  />
+                                  <p className="font-semibold text-foreground text-sm">{account.bankName}</p>
+                                  <p className="text-muted-foreground mt-0.5">{account.accountHolder}</p>
+                                  <p className="font-mono text-foreground mt-2 text-xs break-all">
+                                    {account.iban}
+                                  </p>
+                                  {uiLabel(checkout?.copyIbanButton) && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleCopyIban(account.iban, account.id)}
+                                      className="mt-2.5 text-primary flex items-center gap-1.5 text-xs font-medium hover:underline"
+                                    >
+                                      {copiedIban === account.id ? (
+                                        <CheckCheck className="w-3.5 h-3.5" />
+                                      ) : (
+                                        <Copy className="w-3.5 h-3.5" />
+                                      )}
+                                      {checkout!.copyIbanButton}
+                                    </button>
+                                  )}
+                                </div>
+                              ))
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </RadioGroup>
+                )}
                 </div>
               </div>
+
+              <button
+                type="button"
+                onClick={() => navigate("/order")}
+                className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                {uiLabelOr(checkout?.addressTabLabel, "Adres bilgilerine dön")}
+              </button>
             </div>
 
-            <div className="w-full lg:w-72 space-y-3 flex-shrink-0">
-              <div className="bg-card rounded-lg shadow-sm overflow-hidden">
-                {uiLabel(checkout?.orderSummaryTitle) && (
-                  <div className="px-4 py-3 border-b border-border">
-                    <span className="text-sm font-semibold text-foreground">{checkout!.orderSummaryTitle}</span>
-                  </div>
+            {/* Desktop sidebar */}
+            <div className="hidden lg:block w-80 flex-shrink-0 space-y-4 sticky top-6 self-start">
+              <CheckoutOrderSummary
+                title={uiLabelOr(checkout?.orderSummaryTitle, "Sipariş Özeti")}
+                cartItems={cartItems}
+                cartTotal={cartTotal}
+                shippingCost={shippingCost}
+                totalAmount={totalAmount}
+                cartTotalLabel={uiLabelOr(checkout?.cartTotalLabel, "Sepet Toplamı")}
+                shippingFeeLabel={uiLabelOr(checkout?.shippingFeeLabel, "Kargo Ücreti")}
+                grandTotalLabel={uiLabelOr(checkout?.grandTotalLabel, "Genel Toplam")}
+                moreItemsNote={uiLabelOr(checkout?.moreItemsNote, "+{count} ürün daha")}
+              />
+
+              <div className="space-y-3">
+                <Button
+                  onClick={handleSubmit}
+                  disabled={isProcessing || loadingPaymentMeta || loadingCargo}
+                  className="w-full rounded-xl h-12 text-sm font-bold shadow-lg shadow-primary/20 disabled:opacity-50"
+                >
+                  {isProcessing ? (
+                    <span className="flex items-center gap-2 justify-center">
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      {submitProcessingLabel}
+                    </span>
+                  ) : (
+                    <span className="flex items-center gap-2 justify-center">
+                      {paymentMethod === "iyzico" && <ExternalLink className="w-4 h-4" />}
+                      {submitButtonLabel}
+                    </span>
+                  )}
+                </Button>
+
+                <CheckoutPaymentKvkkNotice />
+
+                {paymentMethod === "iyzico" && (
+                  <PaymentComplianceLogos
+                    compliance={siteSettings.paymentCompliance}
+                    className="flex flex-wrap items-center justify-center gap-3 pt-1 opacity-70"
+                    imgClassName="h-5 w-auto object-contain"
+                  />
                 )}
-                <div className="px-4 py-3 space-y-3">
-                  {cartItems.slice(0, 4).map((item) => (
-                    <div key={item.product.id} className="flex gap-3 items-start">
-                      <div className="w-14 h-14 rounded overflow-hidden bg-muted flex-shrink-0 border">
-                        <img
-                          src={item.product.image}
-                          alt={item.product.name}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs text-foreground line-clamp-2">{item.product.name}</p>
-                        <p className="text-xs font-semibold mt-1">
-                          {((item.product.price || 0) * item.quantity).toFixed(2)} TL
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <div className="px-4 pb-4 border-t pt-3 space-y-2 text-xs">
-                  {uiLabel(checkout?.cartTotalLabel) && (
-                    <div className="flex justify-between text-muted-foreground">
-                      <span>{checkout!.cartTotalLabel}</span>
-                      <span>{cartTotal.toFixed(2)} TL</span>
-                    </div>
-                  )}
-                  {uiLabel(checkout?.shippingFeeLabel) && (
-                    <div className="flex justify-between text-muted-foreground">
-                      <span>{checkout!.shippingFeeLabel}</span>
-                      <span>{shippingCost.toFixed(2)} TL</span>
-                    </div>
-                  )}
-                  {uiLabel(checkout?.grandTotalLabel) && (
-                    <div className="flex justify-between text-sm font-bold border-t pt-2">
-                      <span>{checkout!.grandTotalLabel}</span>
-                      <span className="text-primary">{totalAmount.toFixed(2)} TL</span>
-                    </div>
-                  )}
-                </div>
               </div>
             </div>
           </div>
-        </div>
-      </main>
-
-      <Footer />
-    </div>
+      </div>
+    </PageLayout>
   );
 };
 

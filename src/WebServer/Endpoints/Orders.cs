@@ -1,3 +1,4 @@
+using ECommerce.Application.Orders;
 using ECommerce.Application.Orders.DTOs;
 using ECommerce.Application.Payments;
 using ECommerce.Application.Payments.DTOs;
@@ -16,14 +17,14 @@ public class Orders : EndpointGroupBase
     {
         var group = app.MapGroup("/api/orders")
             .WithTags("Orders")
-            .WithOpenApi()
-            .RequireAuthorization();
+            .WithOpenApi();
 
         group.MapPost("/", CreateOrderAsync);
-        group.MapGet("/", GetOrdersAsync);
+        group.MapPost("/track", TrackOrderAsync);
+        group.MapGet("/", GetOrdersAsync).RequireAuthorization();
         group.MapGet("/{orderId}", GetOrderDetailAsync);
-        group.MapPost("/{orderId}/cancel", CancelOrderAsync);
-        group.MapPost("/{orderId}/return", ReturnOrderAsync);
+        group.MapPost("/{orderId}/cancel", CancelOrderAsync).RequireAuthorization();
+        group.MapPost("/{orderId}/return", ReturnOrderAsync).RequireAuthorization();
     }
 
     private async Task<IResult> CreateOrderAsync(
@@ -34,8 +35,30 @@ public class Orders : EndpointGroupBase
         CancellationToken cancellationToken)
     {
         var userId = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrEmpty(userId))
-            return Results.Unauthorized();
+
+        if (!string.IsNullOrEmpty(userId))
+            return await CreateAuthenticatedOrderAsync(request, context, userId, cancellationToken);
+
+        if (request.ShippingAddress is null || request.Items is null || request.Items.Length == 0)
+        {
+            return Results.BadRequest(new
+            {
+                success = false,
+                message = "Misafir sipariş için teslimat adresi ve sepet ürünleri gereklidir"
+            });
+        }
+
+        return await CreateGuestOrderAsync(request, context, httpContext, cancellationToken);
+    }
+
+    private static async Task<IResult> CreateAuthenticatedOrderAsync(
+        CreateOrderRequest request,
+        ApplicationDbContext context,
+        string userId,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.ShippingAddressId))
+            return Results.BadRequest(new { success = false, message = "Teslimat adresi seçilmelidir" });
 
         // Get cart items
         var cart = await context.Carts
@@ -51,6 +74,90 @@ public class Orders : EndpointGroupBase
         if (address is null)
             return Results.BadRequest(new { success = false, message = "Geçersiz adres" });
 
+        return await FinalizeOrderAsync(
+            context,
+            userId,
+            address,
+            cart.Items.Select(i => new GuestOrderItemRequest(i.ProductId, i.Quantity)).ToList(),
+            request,
+            clearCartItems: cart.Items,
+            cancellationToken);
+    }
+
+    private static async Task<IResult> CreateGuestOrderAsync(
+        CreateOrderRequest request,
+        ApplicationDbContext context,
+        HttpContext httpContext,
+        CancellationToken cancellationToken)
+    {
+        var shipping = request.ShippingAddress!;
+        if (string.IsNullOrWhiteSpace(shipping.FullName) ||
+            string.IsNullOrWhiteSpace(shipping.Email) ||
+            string.IsNullOrWhiteSpace(shipping.Phone) ||
+            string.IsNullOrWhiteSpace(shipping.Address) ||
+            string.IsNullOrWhiteSpace(shipping.City) ||
+            string.IsNullOrWhiteSpace(shipping.District) ||
+            string.IsNullOrWhiteSpace(shipping.PostalCode) ||
+            string.IsNullOrWhiteSpace(shipping.Country))
+        {
+            return Results.BadRequest(new { success = false, message = "Teslimat adresi bilgileri eksik" });
+        }
+
+        var orderId = Guid.NewGuid().ToString();
+        var guestUserId = GuestOrderRules.CreateGuestUserId(orderId);
+
+        var address = new Domain.Entities.Address
+        {
+            Id = Guid.NewGuid().ToString(),
+            UserId = guestUserId,
+            FullName = shipping.FullName.Trim(),
+            Email = shipping.Email.Trim(),
+            Phone = shipping.Phone.Trim(),
+            AddressLine = shipping.Address.Trim(),
+            City = shipping.City.Trim(),
+            District = shipping.District.Trim(),
+            PostalCode = shipping.PostalCode.Trim(),
+            Country = shipping.Country.Trim(),
+            IsDefault = true,
+            Type = Domain.Enums.AddressType.Home
+        };
+
+        var lineItems = request.Items!
+            .Where(i => !string.IsNullOrWhiteSpace(i.ProductId) && i.Quantity > 0)
+            .Select(i => new GuestOrderItemRequest(i.ProductId, i.Quantity))
+            .ToList();
+
+        if (lineItems.Count == 0)
+            return Results.BadRequest(new { success = false, message = "Sepet boş" });
+
+        var result = await FinalizeOrderAsync(
+            context,
+            guestUserId,
+            address,
+            lineItems,
+            request,
+            clearCartItems: null,
+            cancellationToken,
+            orderId);
+
+        if (result is IStatusCodeHttpResult status && status.StatusCode is >= 400)
+            return result;
+
+        AppendTrackOrderCookie(httpContext, orderId, guestUserId);
+
+        return result;
+    }
+
+    private static async Task<IResult> FinalizeOrderAsync(
+        ApplicationDbContext context,
+        string userId,
+        Domain.Entities.Address address,
+        IReadOnlyList<GuestOrderItemRequest> lineItems,
+        CreateOrderRequest request,
+        ICollection<Domain.Entities.CartItem>? clearCartItems,
+        CancellationToken cancellationToken,
+        string? orderId = null)
+    {
         if (BankAccountRules.IsBankTransfer(request.PaymentMethod.Type))
         {
             var hasActiveAccount = await context.BankAccounts.AnyAsync(a => a.IsActive, cancellationToken);
@@ -77,10 +184,17 @@ public class Orders : EndpointGroupBase
             }
         }
 
-        // Create order
+        orderId ??= Guid.NewGuid().ToString();
+
+        if (string.IsNullOrEmpty(address.Id))
+            address.Id = Guid.NewGuid().ToString();
+
+        if (GuestOrderRules.IsGuestUserId(userId))
+            context.Addresses.Add(address);
+
         var order = new Domain.Entities.Order
         {
-            Id = Guid.NewGuid().ToString(),
+            Id = orderId,
             OrderNumber = $"ORD-{DateTime.UtcNow:yyyyMMdd}-{new Random().Next(1000, 9999)}",
             UserId = userId,
             Status = Domain.Enums.OrderStatus.Pending,
@@ -91,25 +205,21 @@ public class Orders : EndpointGroupBase
             PaymentStatus = Domain.Enums.PaymentStatus.Pending,
             Notes = request.Notes,
             Created = DateTimeOffset.UtcNow,
-            Subtotal = cart.Subtotal,
-            DiscountAmount = cart.DiscountAmount,
-            Tax = cart.Tax,
-            Total = cart.Total,
-            Items = cart.Items.Select(item => new Domain.Entities.OrderItem
+            ShippingCost = request.ShippingMethod.Cost,
+            Items = lineItems.Select(item => new Domain.Entities.OrderItem
             {
                 Id = Guid.NewGuid().ToString(),
                 ProductId = item.ProductId,
-                ProductName = "", // Will be populated from product
+                ProductName = "",
                 ProductImage = "",
                 Quantity = item.Quantity,
-                Price = 0, // Will be populated from product
+                Price = 0,
                 Subtotal = 0
             }).ToList()
         };
 
-        // Calculate totals and populate product info
         decimal subtotal = 0;
-        var productIds = cart.Items.Select(i => i.ProductId).ToList();
+        var productIds = lineItems.Select(i => i.ProductId).ToList();
         var products = await context.Products
             .Where(p => productIds.Contains(p.Id))
             .ToListAsync(cancellationToken);
@@ -128,12 +238,13 @@ public class Orders : EndpointGroupBase
         }
 
         order.Subtotal = subtotal;
+        order.Tax = Math.Round(subtotal * 0.18m, 2);
         order.Total = subtotal + order.Tax + order.ShippingCost - order.DiscountAmount;
 
         context.Orders.Add(order);
 
-        // Clear cart
-        context.CartItems.RemoveRange(cart.Items);
+        if (clearCartItems is { Count: > 0 })
+            context.CartItems.RemoveRange(clearCartItems);
 
         await context.SaveChangesAsync(cancellationToken);
 
@@ -227,13 +338,29 @@ public class Orders : EndpointGroupBase
         CancellationToken cancellationToken)
     {
         var userId = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrEmpty(userId))
-            return Results.Unauthorized();
+        TryGetTrackedOrderId(httpContext, out _);
 
-        var order = await context.Orders
-            .Include(o => o.Items)
-            .Include(o => o.ShippingAddress)
-            .FirstOrDefaultAsync(o => o.Id == orderId && o.UserId == userId, cancellationToken);
+        Domain.Entities.Order? order;
+
+        if (!string.IsNullOrEmpty(userId))
+        {
+            order = await context.Orders
+                .Include(o => o.Items)
+                .Include(o => o.ShippingAddress)
+                .FirstOrDefaultAsync(o => o.Id == orderId && o.UserId == userId, cancellationToken);
+        }
+        else if (TryGetTrackedOrderId(httpContext, out var trackedId) &&
+                 string.Equals(trackedId, orderId, StringComparison.Ordinal))
+        {
+            order = await context.Orders
+                .Include(o => o.Items)
+                .Include(o => o.ShippingAddress)
+                .FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
+        }
+        else
+        {
+            return Results.Unauthorized();
+        }
 
         if (order is null)
             return Results.NotFound(new { success = false, message = "Sipariş bulunamadı" });
@@ -308,6 +435,71 @@ public class Orders : EndpointGroupBase
         return Results.Created($"/api/orders/{orderId}/return", new { success = true, message = "İade talebi oluşturuldu", data = response });
     }
 
+    private async Task<IResult> TrackOrderAsync(
+        TrackOrderRequest request,
+        ApplicationDbContext context,
+        UserManager<ApplicationUser> userManager,
+        HttpContext httpContext,
+        CancellationToken cancellationToken)
+    {
+        const string notFoundMessage = "Sipariş bulunamadı. Sipariş numarası ve e-posta adresinizi kontrol edin.";
+
+        var orderNumber = request.OrderNumber?.Trim();
+        var email = request.Email?.Trim().ToLowerInvariant();
+        if (string.IsNullOrEmpty(orderNumber) || string.IsNullOrEmpty(email))
+        {
+            return Results.BadRequest(new { success = false, message = "Sipariş numarası ve e-posta gereklidir" });
+        }
+
+        var order = await context.Orders
+            .Include(o => o.Items)
+            .Include(o => o.ShippingAddress)
+            .FirstOrDefaultAsync(o => o.OrderNumber == orderNumber, cancellationToken);
+
+        if (order is null)
+            return Results.NotFound(new { success = false, message = notFoundMessage });
+
+        var addressEmail = order.ShippingAddress?.Email?.Trim().ToLowerInvariant();
+        var matchesAddress = !string.IsNullOrEmpty(addressEmail) && addressEmail == email;
+
+        var matchesUser = false;
+        if (!matchesAddress && !GuestOrderRules.IsGuestUserId(order.UserId))
+        {
+            var user = await userManager.FindByIdAsync(order.UserId);
+            matchesUser = user?.Email?.Trim().ToLowerInvariant() == email;
+        }
+
+        if (!matchesAddress && !matchesUser)
+            return Results.NotFound(new { success = false, message = notFoundMessage });
+
+        AppendTrackOrderCookie(httpContext, order.Id, order.UserId);
+
+        var orderDto = MapToOrderDto(order, includeItems: true);
+        return Results.Ok(new { success = true, data = new { order = orderDto } });
+    }
+
+    private static bool TryGetTrackedOrderId(HttpContext httpContext, out string orderId)
+    {
+        orderId = httpContext.Request.Cookies["track_order_id"]
+                  ?? httpContext.Request.Cookies["guest_order_id"]
+                  ?? string.Empty;
+        return !string.IsNullOrEmpty(orderId);
+    }
+
+    private static void AppendTrackOrderCookie(HttpContext httpContext, string orderId, string? orderUserId = null)
+    {
+        var options = new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = httpContext.Request.IsHttps,
+            SameSite = SameSiteMode.Lax,
+            MaxAge = TimeSpan.FromDays(7)
+        };
+        httpContext.Response.Cookies.Append("track_order_id", orderId, options);
+        if (orderUserId is not null && GuestOrderRules.IsGuestUserId(orderUserId))
+            httpContext.Response.Cookies.Append("guest_order_id", orderId, options);
+    }
+
     private static OrderDto MapToOrderDto(Domain.Entities.Order order, bool includeItems = false)
     {
         return new OrderDto
@@ -337,11 +529,28 @@ public class Orders : EndpointGroupBase
 }
 
 public record CreateOrderRequest(
-    string ShippingAddressId,
+    string? ShippingAddressId,
+    GuestShippingAddressRequest? ShippingAddress,
+    GuestOrderItemRequest[]? Items,
     Domain.Entities.ShippingMethod ShippingMethod,
     Domain.Entities.PaymentMethod PaymentMethod,
     string? Notes
 );
+
+public record GuestShippingAddressRequest(
+    string FullName,
+    string Email,
+    string Phone,
+    string Address,
+    string City,
+    string District,
+    string PostalCode,
+    string Country
+);
+
+public record GuestOrderItemRequest(string ProductId, int Quantity);
+
+public record TrackOrderRequest(string OrderNumber, string Email);
 
 public record CancelOrderRequest(string Reason);
 

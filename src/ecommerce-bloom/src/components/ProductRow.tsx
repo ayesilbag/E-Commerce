@@ -1,19 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { getProducts } from "@/services/products.service";
 import ProductCard from "@/components/ProductCard";
 import type { Product } from "@/types";
-import type { ProductsFilterParams } from "@/types";
 import { uiLabel, useAppPagesUi } from "@/hooks/useAppPagesUi";
 
 interface ProductRowProps {
   title: string;
   subtitle?: string;
   viewAllHref?: string;
-  params?: ProductsFilterParams;
-  badgeColor?: string;
-  limit?: number;
+  products: Product[];
+  isLoading?: boolean;
 }
 
 const ProductCardSkeleton = () => (
@@ -31,30 +28,13 @@ const ProductRow = ({
   title,
   subtitle,
   viewAllHref = "/shop",
-  params = {},
-  limit = 10,
+  products,
+  isLoading = false,
 }: ProductRowProps) => {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
   const viewAllLink = uiLabel(useAppPagesUi()?.category?.viewAllLink);
-
-  useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        setIsLoading(true);
-        const response = await getProducts({ page: 1, limit, ...params });
-        setProducts(response.items);
-      } catch (err) {
-        console.error("ProductRow fetch error:", err);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchProducts();
-  }, []);
 
   const checkScroll = () => {
     const el = scrollRef.current;
@@ -75,17 +55,11 @@ const ProductRow = ({
     };
   }, [products]);
 
-  const scroll = (dir: "left" | "right") => {
-    const el = scrollRef.current;
-    if (!el) return;
-    el.scrollBy({ left: dir === "left" ? -300 : 300, behavior: "smooth" });
-  };
-
   if (!isLoading && products.length === 0) return null;
 
   return (
     <section className="py-6 sm:py-8 bg-card border-b border-border">
-      <div className="container-custom px-4 sm:px-6">
+      <div className="container-custom">
         <div className="flex items-end justify-between mb-4 sm:mb-5">
           <div>
             <h2 className="text-sm sm:text-base font-semibold text-foreground uppercase tracking-wide">
@@ -108,7 +82,8 @@ const ProductRow = ({
         <div className="relative">
           {canScrollLeft && (
             <button
-              onClick={() => scroll("left")}
+              type="button"
+              onClick={() => scrollRef.current?.scrollBy({ left: -300, behavior: "smooth" })}
               className="absolute -left-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 flex items-center justify-center bg-card rounded-full shadow-md border border-border hover:bg-muted/50 transition-all"
             >
               <ChevronLeft className="w-4 h-4 text-muted-foreground" />
@@ -116,7 +91,8 @@ const ProductRow = ({
           )}
           {canScrollRight && (
             <button
-              onClick={() => scroll("right")}
+              type="button"
+              onClick={() => scrollRef.current?.scrollBy({ left: 300, behavior: "smooth" })}
               className="absolute -right-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 flex items-center justify-center bg-card rounded-full shadow-md border border-border hover:bg-muted/50 transition-all"
             >
               <ChevronRight className="w-4 h-4 text-muted-foreground" />

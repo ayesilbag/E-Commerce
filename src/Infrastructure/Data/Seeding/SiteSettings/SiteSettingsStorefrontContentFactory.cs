@@ -322,8 +322,11 @@ internal static class SiteSettingsStorefrontContentFactory
                 PrimaryLinks =
                 [
                     new FooterLinkDto { Label = brand.IsTedarik ? "Ürünler" : "Mağaza", Href = "/shop" },
+                ],
+                UtilityLinks =
+                [
                     new FooterLinkDto { Label = "Hakkımızda", Href = "/about" },
-                    new FooterLinkDto { Label = "İletişim", Href = "/contact" },
+                    new FooterLinkDto { Label = "Yardım & Destek", Href = "/contact" },
                 ],
             },
             ContactPageUi = new ContactPageUiDto

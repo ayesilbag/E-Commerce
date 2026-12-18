@@ -57,6 +57,7 @@ type UiCopyApiData = {
     greetingPrefix?: string | null;
     guestNameFallback?: string | null;
     primaryLinks?: FooterLinkForm[];
+    utilityLinks?: FooterLinkForm[];
   } | null;
 };
 
@@ -107,6 +108,7 @@ export type UiCopyForm = {
   navbarGreetingPrefix: string;
   navbarGuestNameFallback: string;
   navbarPrimaryLinks: FooterLinkForm[];
+  navbarUtilityLinks: FooterLinkForm[];
 };
 
 export function emptyUiCopyForm(): UiCopyForm {
@@ -157,6 +159,7 @@ export function emptyUiCopyForm(): UiCopyForm {
     navbarGreetingPrefix: '',
     navbarGuestNameFallback: '',
     navbarPrimaryLinks: [],
+    navbarUtilityLinks: [],
   };
 }
 
@@ -217,6 +220,10 @@ export function mergeUiCopyFromApi(data?: UiCopyApiData | null): UiCopyForm {
       label: l.label ?? '',
       href: l.href ?? '/',
     })),
+    navbarUtilityLinks: (data.navbar?.utilityLinks ?? []).map((l) => ({
+      label: l.label ?? '',
+      href: l.href ?? '/',
+    })),
   };
 }
 
@@ -236,7 +243,8 @@ export function uiCopyToApi(ui: UiCopyForm): UiCopyApiData {
     ui.navbarSearchPlaceholder.trim() ||
     ui.navbarCategoriesLabel.trim() ||
     ui.navbarLoginLabel.trim() ||
-    ui.navbarPrimaryLinks.some((l) => l.label.trim());
+    ui.navbarPrimaryLinks.some((l) => l.label.trim()) ||
+    ui.navbarUtilityLinks.some((l) => l.label.trim());
 
   return {
     legalPageUi: hasLegalUi
@@ -301,6 +309,9 @@ export function uiCopyToApi(ui: UiCopyForm): UiCopyApiData {
           greetingPrefix: ui.navbarGreetingPrefix.trim() || null,
           guestNameFallback: ui.navbarGuestNameFallback.trim() || null,
           primaryLinks: ui.navbarPrimaryLinks
+            .filter((l) => l.label.trim() && l.href.trim())
+            .map((l) => ({ label: l.label.trim(), href: l.href.trim() })),
+          utilityLinks: ui.navbarUtilityLinks
             .filter((l) => l.label.trim() && l.href.trim())
             .map((l) => ({ label: l.label.trim(), href: l.href.trim() })),
         }

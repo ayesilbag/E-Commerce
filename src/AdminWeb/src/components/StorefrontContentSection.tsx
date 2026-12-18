@@ -1,5 +1,5 @@
 import { uploadImage } from '../api/client';
-import { IconUpload } from './Icons';
+import ImageUploadField from './ImageUploadField';
 import {
   emptyCampaignBanner,
   emptyFooterLink,
@@ -86,15 +86,13 @@ export default function StorefrontContentSection({ part, form, onChange }: Props
               <input value={slide.ctaSecondaryHref} onChange={(e) => onChange({ ...form, heroSlides: patchList(form.heroSlides, index, { ctaSecondaryHref: e.target.value }) })} />
             </div>
           </div>
-          <div className="field">
-            <label>Görsel</label>
-            {slide.imageUrl && <img src={slide.imageUrl} alt="" style={{ maxHeight: 80, marginBottom: 8, borderRadius: 8 }} />}
-            <label className="btn btn-secondary" style={{ cursor: 'pointer', width: 'fit-content' }}>
-              <IconUpload /> Görsel yükle
-              <input type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && uploadHeroImage(index, e.target.files[0])} />
-            </label>
-            <input value={slide.imageUrl} onChange={(e) => onChange({ ...form, heroSlides: patchList(form.heroSlides, index, { imageUrl: e.target.value }) })} placeholder="veya görsel URL" style={{ marginTop: 8 }} />
-          </div>
+          <ImageUploadField
+            label="Görsel"
+            value={slide.imageUrl}
+            onChange={(imageUrl) => onChange({ ...form, heroSlides: patchList(form.heroSlides, index, { imageUrl }) })}
+            onUpload={(file) => uploadHeroImage(index, file)}
+            previewMaxHeight={80}
+          />
           <button type="button" className="btn btn-ghost" onClick={() => onChange({ ...form, heroSlides: form.heroSlides.filter((_, i) => i !== index) })}>
             Slaytı sil
           </button>
@@ -170,15 +168,13 @@ export default function StorefrontContentSection({ part, form, onChange }: Props
             <label>Alt metin</label>
             <input value={banner.subtitle} onChange={(e) => onChange({ ...form, campaignBanners: patchList(form.campaignBanners, index, { subtitle: e.target.value }) })} />
           </div>
-          <div className="field">
-            <label>Görsel</label>
-            {banner.imageUrl && <img src={banner.imageUrl} alt="" style={{ maxHeight: 60, marginBottom: 8, borderRadius: 8 }} />}
-            <label className="btn btn-secondary" style={{ cursor: 'pointer', width: 'fit-content' }}>
-              <IconUpload /> Görsel yükle
-              <input type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && uploadCampaignImage(index, e.target.files[0])} />
-            </label>
-            <input value={banner.imageUrl} onChange={(e) => onChange({ ...form, campaignBanners: patchList(form.campaignBanners, index, { imageUrl: e.target.value }) })} style={{ marginTop: 8 }} />
-          </div>
+          <ImageUploadField
+            label="Görsel"
+            value={banner.imageUrl}
+            onChange={(imageUrl) => onChange({ ...form, campaignBanners: patchList(form.campaignBanners, index, { imageUrl }) })}
+            onUpload={(file) => uploadCampaignImage(index, file)}
+            previewMaxHeight={60}
+          />
           <button type="button" className="btn btn-ghost" onClick={() => onChange({ ...form, campaignBanners: form.campaignBanners.filter((_, i) => i !== index) })}>Banner sil</button>
         </details>
       ))}

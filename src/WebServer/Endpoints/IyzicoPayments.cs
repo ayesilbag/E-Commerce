@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using ECommerce.Application.Common.Configuration;
 using ECommerce.Application.Common.Interfaces;
+using ECommerce.Application.Orders;
 using ECommerce.Application.Payments;
 using ECommerce.Application.Payments.DTOs;
 using ECommerce.Domain.Entities;
@@ -22,7 +23,7 @@ public class IyzicoPayments : EndpointGroupBase
             .WithOpenApi();
 
         group.MapGet("/clients", ListActiveClientsAsync);
-        group.MapPost("/initialize", InitializeAsync).RequireAuthorization();
+        group.MapPost("/initialize", InitializeAsync);
         group.MapPost("/callback/{clientCode}", CallbackAsync).DisableAntiforgery();
         group.MapGet("/callback/{clientCode}", CallbackGetAsync).DisableAntiforgery();
     }
@@ -56,8 +57,67 @@ public class IyzicoPayments : EndpointGroupBase
         CancellationToken cancellationToken)
     {
         var userId = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrEmpty(userId))
-            return Results.Unauthorized();
+
+        var order = await context.Orders
+            .Include(o => o.Items)
+            .Include(o => o.ShippingAddress)
+            .FirstOrDefaultAsync(o => o.Id == request.OrderId, cancellationToken);
+
+        if (order is null)
+            return Results.NotFound(new { success = false, message = "Sipariş bulunamadı" });
+
+        if (!string.IsNullOrEmpty(userId))
+        {
+            if (!string.Equals(order.UserId, userId, StringComparison.Ordinal))
+                return Results.NotFound(new { success = false, message = "Sipariş bulunamadı" });
+        }
+        else
+        {
+            var trackOrderId = httpContext.Request.Cookies["track_order_id"]
+                               ?? httpContext.Request.Cookies["guest_order_id"];
+            if (!string.Equals(trackOrderId, order.Id, StringComparison.Ordinal))
+                return Results.Unauthorized();
+        }
+
+        if (order.PaymentStatus == PaymentStatus.Completed)
+            return Results.BadRequest(new { success = false, message = "Sipariş zaten ödendi" });
+
+        if (order.Status == OrderStatus.Cancelled)
+            return Results.BadRequest(new { success = false, message = "İptal edilmiş sipariş için ödeme başlatılamaz" });
+
+        ApplicationUserInfo buyer;
+        if (!string.IsNullOrEmpty(userId))
+        {
+            var user = await userManager.FindByIdAsync(userId);
+            if (user is null)
+                return Results.Unauthorized();
+
+            buyer = new ApplicationUserInfo(
+                user.Id,
+                user.Email ?? "customer@example.com",
+                string.IsNullOrWhiteSpace(user.FullName) ? user.Email ?? "Müşteri" : user.FullName,
+                user.PhoneNumber,
+                httpContext.Connection.RemoteIpAddress?.ToString() ?? "127.0.0.1");
+        }
+        else
+        {
+            var address = order.ShippingAddress;
+            var email = address.Email;
+            if (string.IsNullOrWhiteSpace(email) && !GuestOrderRules.IsGuestUserId(order.UserId))
+            {
+                var orderUser = await userManager.FindByIdAsync(order.UserId);
+                email = orderUser?.Email;
+            }
+            if (string.IsNullOrWhiteSpace(email))
+                return Results.BadRequest(new { success = false, message = "Sipariş için e-posta adresi bulunamadı" });
+
+            buyer = new ApplicationUserInfo(
+                order.UserId,
+                email,
+                address.FullName,
+                address.Phone,
+                httpContext.Connection.RemoteIpAddress?.ToString() ?? "127.0.0.1");
+        }
 
         var client = await clientResolver.ResolveAsync(request.PaymentClientCode, tenant.Code, cancellationToken);
         if (client is null)
@@ -68,24 +128,6 @@ public class IyzicoPayments : EndpointGroupBase
                 message = "Aktif iyzico ödeme yapılandırması bulunamadı. Admin panelinden ödeme istemcisi ekleyin."
             });
         }
-
-        var order = await context.Orders
-            .Include(o => o.Items)
-            .Include(o => o.ShippingAddress)
-            .FirstOrDefaultAsync(o => o.Id == request.OrderId && o.UserId == userId, cancellationToken);
-
-        if (order is null)
-            return Results.NotFound(new { success = false, message = "Sipariş bulunamadı" });
-
-        if (order.PaymentStatus == PaymentStatus.Completed)
-            return Results.BadRequest(new { success = false, message = "Sipariş zaten ödendi" });
-
-        if (order.Status == OrderStatus.Cancelled)
-            return Results.BadRequest(new { success = false, message = "İptal edilmiş sipariş için ödeme başlatılamaz" });
-
-        var user = await userManager.FindByIdAsync(userId);
-        if (user is null)
-            return Results.Unauthorized();
 
         var globalSettings = await context.PaymentSettings
             .FirstOrDefaultAsync(s => s.Id == PaymentSettings.GlobalId, cancellationToken);
@@ -101,13 +143,6 @@ public class IyzicoPayments : EndpointGroupBase
 
         try
         {
-            var buyer = new ApplicationUserInfo(
-                user.Id,
-                user.Email ?? "customer@example.com",
-                string.IsNullOrWhiteSpace(user.FullName) ? user.Email ?? "Müşteri" : user.FullName,
-                user.PhoneNumber,
-                httpContext.Connection.RemoteIpAddress?.ToString() ?? "127.0.0.1");
-
             var result = await checkoutService.InitializeAsync(order, client, buyer, callbackUrl, cancellationToken);
 
             return Results.Ok(new { success = true, data = result });

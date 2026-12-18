@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
+import PageLayout from '@/components/layout/PageLayout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -16,6 +15,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Loader, ChevronLeft, Clock, Truck, Package, CreditCard, CheckCircle2, XCircle, ExternalLink } from 'lucide-react';
 import { getOrder, cancelOrder } from '@/services/orders.service';
 import { initializeIyzicoPayment, redirectToIyzicoPayment } from '@/services/payments.service';
+import { useAuth } from '@/contexts/AuthContext';
 import type { Order } from '@/types';
 import { toast } from 'sonner';
 import { findStatusLabel, uiLabel, useAppPagesUi } from '@/hooks/useAppPagesUi';
@@ -25,7 +25,9 @@ const OrderDetail = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const checkout = useAppPagesUi()?.checkout;
+  const track = useAppPagesUi()?.trackOrder;
   const global = useAppPagesUi()?.global;
+  const { isAuthenticated } = useAuth();
 
   const [order, setOrder] = useState<Order | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -44,7 +46,7 @@ const OrderDetail = () => {
           if (description) {
             toast.error(uiLabel(global?.errorTitle) ?? '', { description });
           }
-          navigate('/account');
+          navigate(isAuthenticated ? '/account' : '/track-order');
           return;
         }
 
@@ -75,14 +77,14 @@ const OrderDetail = () => {
         if (title || errorMessage) {
           toast.error(title ?? '', { description: errorMessage });
         }
-        navigate('/account');
+        navigate(isAuthenticated ? '/account' : '/track-order');
       } finally {
         setIsLoading(false);
       }
     };
 
     fetchOrder();
-  }, [id, navigate, location.state, iyzicoData, checkout, global]);
+  }, [id, navigate, location.state, iyzicoData, checkout, global, isAuthenticated]);
 
   const handleCompletePayment = async () => {
     if (!order) return;
@@ -158,58 +160,49 @@ const OrderDetail = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex flex-col">
-        <Navbar />
-        <main className="flex-1 flex items-center justify-center py-16">
-          <div className="text-center">
-            <Loader className="w-12 h-12 animate-spin mx-auto mb-4 text-primary" />
-            {uiLabel(global?.loadingLabel) && (
-              <p className="text-muted-foreground">{global!.loadingLabel}</p>
-            )}
-          </div>
-        </main>
-        <Footer />
-      </div>
+      <PageLayout mainClassName="flex items-center justify-center py-16">
+        <div className="text-center">
+          <Loader className="w-12 h-12 animate-spin mx-auto mb-4 text-primary" />
+          {uiLabel(global?.loadingLabel) && (
+            <p className="text-muted-foreground">{global!.loadingLabel}</p>
+          )}
+        </div>
+      </PageLayout>
     );
   }
 
   if (!order) {
     return (
-      <div className="min-h-screen flex flex-col">
-        <Navbar />
-        <main className="flex-1 flex items-center justify-center py-16">
+      <PageLayout mainClassName="flex items-center justify-center py-16">
           <div className="text-center">
             {uiLabel(checkout?.orderNotFound) && (
               <p className="text-red-600 mb-4">{checkout!.orderNotFound}</p>
             )}
-            {uiLabel(checkout?.backToAccountButton) && (
-              <Button onClick={() => navigate('/account')} className="btn-gradient">
-                {checkout!.backToAccountButton}
+            {uiLabel(isAuthenticated ? checkout?.backToAccountButton : track?.pageTitle) && (
+              <Button onClick={() => navigate(isAuthenticated ? '/account' : '/track-order')} className="btn-gradient">
+                {isAuthenticated ? checkout!.backToAccountButton! : track!.pageTitle!}
               </Button>
             )}
           </div>
-        </main>
-        <Footer />
-      </div>
+      </PageLayout>
     );
   }
 
   const canCompletePayment =
     order.paymentStatus === 'Pending' && order.status === 'Pending';
 
-  const canCancel = order.status === 'Pending';
+  const canCancel = isAuthenticated && order.status === 'Pending';
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <Navbar />
-      <main className="flex-1 py-4 xs:py-6 sm:py-8 md:py-12">
-        <div className="container-custom px-2 xs:px-4 sm:px-6">
+    <PageLayout>
+      <section className="page-section">
+        <div className="container-custom">
           <div className="flex items-center gap-2 xs:gap-3 md:gap-4 mb-6 md:mb-8">
             {uiLabel(checkout?.backButton) && (
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => navigate('/account')}
+                onClick={() => navigate(isAuthenticated ? '/account' : '/track-order')}
                 className="gap-1"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -469,8 +462,7 @@ const OrderDetail = () => {
             </div>
           </div>
         </div>
-      </main>
-      <Footer />
+      </section>
 
       <Dialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>
         <DialogContent>
@@ -511,7 +503,7 @@ const OrderDetail = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </PageLayout>
   );
 };
 

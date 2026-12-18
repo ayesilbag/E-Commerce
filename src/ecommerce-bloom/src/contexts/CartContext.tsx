@@ -28,6 +28,8 @@ interface CartContextType {
   cartTotal: number;
   cartCount: number;
   refreshCart: () => Promise<void>;
+  isCartOpen: boolean;
+  setCartOpen: (open: boolean) => void;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -62,8 +64,10 @@ const loadCartFromStorage = (): CartItem[] => {
 
 export const CartProvider = ({ children }: { children: React.ReactNode }) => {
   const [cartItems, setCartItems] = useState<CartItem[]>(() => loadCartFromStorage());
+  const [isCartOpen, setCartOpen] = useState(false);
   const initialLoadDone = React.useRef(false);
-  const contextUi = useSiteSettings().storefrontContent?.appPagesUi?.context;
+  const siteSettings = useSiteSettings();
+  const contextUi = siteSettings.storefrontContent?.appPagesUi?.context;
 
   const setAndPersistCart = useCallback((updater: CartItem[] | ((prev: CartItem[]) => CartItem[])) => {
     setCartItems((prev) => {
@@ -160,6 +164,7 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
         }
         return [...prev, { product, quantity }];
       });
+      setCartOpen(true);
       if (uiLabel(contextUi?.cartAddSuccessTitle)) {
         toast.success(contextUi!.cartAddSuccessTitle!, {
           description: product.name,
@@ -274,6 +279,8 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
         cartTotal,
         cartCount,
         refreshCart,
+        isCartOpen,
+        setCartOpen,
       }}
     >
       {children}

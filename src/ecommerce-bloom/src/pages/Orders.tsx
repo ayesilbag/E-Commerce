@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import PageLayout from "@/components/layout/PageLayout";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -113,10 +112,9 @@ const Orders = () => {
   const pageLabelText = uiLabel(ordersUi?.pageLabel)?.replace('{page}', String(currentPage));
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <Navbar />
-      <main className="flex-1 py-8 md:py-16">
-        <div className="container-custom px-4">
+    <PageLayout>
+      <section className="page-section">
+        <div className="container-custom">
           <div className="mb-8">
             {uiLabel(ordersUi?.pageTitle) && (
               <h1 className="text-base font-semibold mb-2">{ordersUi!.pageTitle}</h1>
@@ -345,9 +343,8 @@ const Orders = () => {
             </div>
           )}
         </div>
-      </main>
-      <Footer />
-    </div>
+      </section>
+    </PageLayout>
   );
 };
 

@@ -1,3 +1,5 @@
+using System.Reflection;
+using System.Text.Json;
 using ECommerce.Application.Settings;
 using ECommerce.Application.Settings.DTOs;
 using ECommerce.Domain.Entities;
@@ -12,6 +14,12 @@ namespace ECommerce.Infrastructure.Data.Seeding.SiteSettings;
 /// </summary>
 public static class SiteSettingsSeeder
 {
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true,
+    };
+
     public static async Task SeedAsync(ApplicationDbContext context, ILogger logger, CancellationToken cancellationToken = default)
     {
         var changed = false;
@@ -84,6 +92,10 @@ public static class SiteSettingsSeeder
         entity.DistanceSellingAgreementPageContent = legal.DistanceSellingContent;
         entity.PreInformationFormPageTitle = legal.PreInformationTitle;
         entity.PreInformationFormPageContent = legal.PreInformationContent;
+        entity.KvkkPageTitle = legal.KvkkTitle;
+        entity.KvkkPageContent = legal.KvkkContent;
+        entity.NotificationConsentTitle = legal.NotificationConsentTitle;
+        entity.NotificationConsentContent = legal.NotificationConsentContent;
         entity.IyzicoPayLogoUrl = SiteSettingsSeedSharedContact.IyzicoPayLogoUrl;
         entity.ThemePrimaryLight = profile.ThemePrimaryLight;
         entity.ThemePrimaryDark = profile.ThemePrimaryDark;
@@ -174,6 +186,10 @@ public static class SiteSettingsSeeder
         changed |= SetIfEmpty(entity.DistanceSellingAgreementPageContent, legal.DistanceSellingContent, v => entity.DistanceSellingAgreementPageContent = v);
         changed |= SetIfEmpty(entity.PreInformationFormPageTitle, legal.PreInformationTitle, v => entity.PreInformationFormPageTitle = v);
         changed |= SetIfEmpty(entity.PreInformationFormPageContent, legal.PreInformationContent, v => entity.PreInformationFormPageContent = v);
+        changed |= SetIfEmpty(entity.KvkkPageTitle, legal.KvkkTitle, v => entity.KvkkPageTitle = v);
+        changed |= SetIfEmpty(entity.KvkkPageContent, legal.KvkkContent, v => entity.KvkkPageContent = v);
+        changed |= SetIfEmpty(entity.NotificationConsentTitle, legal.NotificationConsentTitle, v => entity.NotificationConsentTitle = v);
+        changed |= SetIfEmpty(entity.NotificationConsentContent, legal.NotificationConsentContent, v => entity.NotificationConsentContent = v);
         changed |= SetIfEmpty(entity.IyzicoPayLogoUrl, SiteSettingsSeedSharedContact.IyzicoPayLogoUrl, v => entity.IyzicoPayLogoUrl = v);
 
         changed |= SetIfEmpty(entity.ThemePrimaryLight, profile.ThemePrimaryLight, v => entity.ThemePrimaryLight = v);
@@ -191,7 +207,70 @@ public static class SiteSettingsSeeder
             changed = true;
         }
 
+        if (MergeMissingAppPagesUiFields(entity, profile))
+            changed = true;
+
         return changed;
+    }
+
+    /// <summary>
+    /// Mevcut vitrin JSON'unda eksik AppPagesUi alanlarını (özellikle ürün sayfası) seed'den tamamlar.
+    /// </summary>
+    private static bool MergeMissingAppPagesUiFields(Domain.Entities.SiteSettings entity, SiteSettingsBrandProfile profile)
+    {
+        if (string.IsNullOrWhiteSpace(entity.StorefrontContentJson))
+            return false;
+
+        SiteStorefrontContentDto existing;
+        try
+        {
+            existing = JsonSerializer.Deserialize<SiteStorefrontContentDto>(entity.StorefrontContentJson, JsonOptions)
+                ?? new SiteStorefrontContentDto();
+        }
+        catch
+        {
+            return false;
+        }
+
+        var seed = SiteSettingsStorefrontContentFactory.Create(profile);
+        if (seed.AppPagesUi is null)
+            return false;
+
+        existing.AppPagesUi ??= new AppPagesUiDto();
+        var mergedProduct = MergeProductUi(existing.AppPagesUi.Product, seed.AppPagesUi.Product);
+        if (mergedProduct is null)
+            return false;
+
+        existing.AppPagesUi.Product = mergedProduct;
+        SiteStorefrontContentRules.Apply(entity, existing);
+        return true;
+    }
+
+    private static ProductUiDto? MergeProductUi(ProductUiDto? existing, ProductUiDto? seed)
+    {
+        if (seed is null) return null;
+
+        var target = existing ?? new ProductUiDto();
+        var changed = false;
+
+        foreach (var property in typeof(ProductUiDto).GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        {
+            if (!property.CanRead || !property.CanWrite || property.PropertyType != typeof(string))
+                continue;
+
+            var current = property.GetValue(target) as string;
+            if (!string.IsNullOrWhiteSpace(current))
+                continue;
+
+            var seedValue = property.GetValue(seed) as string;
+            if (string.IsNullOrWhiteSpace(seedValue))
+                continue;
+
+            property.SetValue(target, seedValue);
+            changed = true;
+        }
+
+        return changed ? target : null;
     }
 
     private static bool SetIfEmpty(string? current, string value, Action<string> setter)

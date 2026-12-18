@@ -20,6 +20,10 @@ public static class PaymentComplianceRules
         DistanceSellingAgreementPageContent = settings.DistanceSellingAgreementPageContent,
         PreInformationFormPageTitle = settings.PreInformationFormPageTitle,
         PreInformationFormPageContent = settings.PreInformationFormPageContent,
+        KvkkPageTitle = settings.KvkkPageTitle,
+        KvkkPageContent = settings.KvkkPageContent,
+        NotificationConsentTitle = settings.NotificationConsentTitle,
+        NotificationConsentContent = settings.NotificationConsentContent,
         IyzicoPayLogoUrl = settings.IyzicoPayLogoUrl
     };
 
@@ -38,6 +42,10 @@ public static class PaymentComplianceRules
         settings.DistanceSellingAgreementPageContent = NullIfWhiteSpace(compliance.DistanceSellingAgreementPageContent);
         settings.PreInformationFormPageTitle = NullIfWhiteSpace(compliance.PreInformationFormPageTitle);
         settings.PreInformationFormPageContent = NullIfWhiteSpace(compliance.PreInformationFormPageContent);
+        settings.KvkkPageTitle = NullIfWhiteSpace(compliance.KvkkPageTitle);
+        settings.KvkkPageContent = NullIfWhiteSpace(compliance.KvkkPageContent);
+        settings.NotificationConsentTitle = NullIfWhiteSpace(compliance.NotificationConsentTitle);
+        settings.NotificationConsentContent = NullIfWhiteSpace(compliance.NotificationConsentContent);
         settings.IyzicoPayLogoUrl = NullIfWhiteSpace(compliance.IyzicoPayLogoUrl);
     }
 

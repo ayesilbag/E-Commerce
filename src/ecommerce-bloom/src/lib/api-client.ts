@@ -9,32 +9,58 @@ const API_TIMEOUT = 10000;
 const apiClient: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
   timeout: API_TIMEOUT,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
-// Token store with localStorage persistence
+// Token store — sessionStorage (oturum) veya localStorage (beni hatırla)
 const TOKEN_KEY = 'access_token';
 const REFRESH_TOKEN_KEY = 'refresh_token';
 
-let _accessToken: string | null = localStorage.getItem(TOKEN_KEY) || null;
-let _refreshToken: string | null = localStorage.getItem(REFRESH_TOKEN_KEY) || null;
+const readStoredToken = (key: string): string | null =>
+  sessionStorage.getItem(key) ?? localStorage.getItem(key) ?? null;
+
+let _accessToken: string | null = readStoredToken(TOKEN_KEY);
+let _refreshToken: string | null = readStoredToken(REFRESH_TOKEN_KEY);
+let _tokenPersistent = localStorage.getItem(TOKEN_KEY) !== null;
 
 // Called exclusively by AuthContext to keep the store in sync with React state
-export const setTokens = (accessToken: string, refreshToken: string): void => {
+export const setTokens = (
+  accessToken: string,
+  refreshToken: string,
+  persistent = true
+): void => {
   _accessToken = accessToken;
   _refreshToken = refreshToken;
-  localStorage.setItem(TOKEN_KEY, accessToken);
-  localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+  _tokenPersistent = persistent;
+
+  const primary = persistent ? localStorage : sessionStorage;
+  const secondary = persistent ? sessionStorage : localStorage;
+
+  primary.setItem(TOKEN_KEY, accessToken);
+  primary.setItem(REFRESH_TOKEN_KEY, refreshToken);
+  secondary.removeItem(TOKEN_KEY);
+  secondary.removeItem(REFRESH_TOKEN_KEY);
 };
+
+export const isTokenPersistent = (): boolean => _tokenPersistent;
 
 export const clearTokens = (): void => {
   _accessToken = null;
   _refreshToken = null;
+  _tokenPersistent = true;
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(REFRESH_TOKEN_KEY);
+  sessionStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem(REFRESH_TOKEN_KEY);
 };
+
+export const getInitialTokens = (): { accessToken: string | null; refreshToken: string | null } => ({
+  accessToken: readStoredToken(TOKEN_KEY),
+  refreshToken: readStoredToken(REFRESH_TOKEN_KEY),
+});
 
 export const getToken = (): string | null => _accessToken;
 
@@ -69,7 +95,7 @@ apiClient.interceptors.response.use(
       try {
         const refreshToken = getRefreshToken();
         if (!refreshToken) {
-          throw new Error('No refresh token available');
+          return Promise.reject(error);
         }
 
         // Attempt to refresh token
@@ -80,7 +106,7 @@ apiClient.interceptors.response.use(
         const { accessToken: newAccessToken, refreshToken: newRefreshToken } = response.data;
 
         // Save new tokens
-        setTokens(newAccessToken, newRefreshToken);
+        setTokens(newAccessToken, newRefreshToken, isTokenPersistent());
 
         // Retry original request with new token
         if (originalRequest.headers) {

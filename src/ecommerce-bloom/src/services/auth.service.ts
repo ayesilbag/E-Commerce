@@ -1,4 +1,4 @@
-import apiClient, { setTokens, clearTokens, handleApiError } from '@/lib/api-client';
+import apiClient, { setTokens, clearTokens, handleApiError, isTokenPersistent } from '@/lib/api-client';
 import type {
   LoginRequest,
   RegisterRequest,
@@ -10,12 +10,27 @@ import type {
   ResendConfirmationEmailRequest,
 } from '@/types';
 
+export interface LoginOptions {
+  rememberMe?: boolean;
+}
+
 // Login
-export const login = async (credentials: LoginRequest): Promise<AccessTokenResponse> => {
+export const login = async (
+  credentials: LoginRequest,
+  options?: LoginOptions
+): Promise<AccessTokenResponse> => {
   try {
-    const response = await apiClient.post<AccessTokenResponse>('/login', credentials);
-    const { accessToken, refreshToken } = response.data;
-    setTokens(accessToken, refreshToken);
+    const rememberMe = options?.rememberMe ?? true;
+    const response = await apiClient.post<AccessTokenResponse>(
+      '/login',
+      credentials,
+      {
+        params: {
+          useCookies: true,
+          useSessionCookies: !rememberMe,
+        },
+      }
+    );
     return response.data;
   } catch (error) {
     throw new Error(handleApiError(error));
@@ -25,17 +40,16 @@ export const login = async (credentials: LoginRequest): Promise<AccessTokenRespo
 // Register
 export const register = async (data: RegisterRequest): Promise<AccessTokenResponse> => {
   try {
-    const response = await apiClient.post<AccessTokenResponse>('/register', data);
+    const response = await apiClient.post<{ success?: boolean }>('/api/auth/register', data);
     
-    // API returns 200 OK with empty body for successful registration
-    // No tokens are returned - user needs to login after registration
-    if (response.data && response.data.accessToken && response.data.refreshToken) {
-      const { accessToken, refreshToken } = response.data;
-      setTokens(accessToken, refreshToken);
-      return response.data;
+    if (response.data && 'accessToken' in response.data) {
+      const tokenData = response.data as AccessTokenResponse;
+      if (tokenData.accessToken && tokenData.refreshToken) {
+        setTokens(tokenData.accessToken, tokenData.refreshToken, isTokenPersistent());
+        return tokenData;
+      }
     }
     
-    // Return empty object if no tokens (successful registration, need to login)
     return {} as AccessTokenResponse;
   } catch (error) {
     throw new Error(handleApiError(error));
@@ -58,7 +72,7 @@ export const refreshToken = async (refreshToken: string): Promise<AccessTokenRes
   try {
     const response = await apiClient.post<AccessTokenResponse>('/refresh', { refreshToken });
     const { accessToken, refreshToken: newRefreshToken } = response.data;
-    setTokens(accessToken, newRefreshToken);
+    setTokens(accessToken, newRefreshToken, isTokenPersistent());
     return response.data;
   } catch (error) {
     clearTokens();

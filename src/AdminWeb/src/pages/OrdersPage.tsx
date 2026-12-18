@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import PageHeader from '../components/PageHeader';
+import { ORDER_STATUSES, orderStatusLabel } from '../constants/order-status';
 
 type Order = {
   id: string;
@@ -13,8 +14,6 @@ type Order = {
   customerName: string;
   customerEmail: string;
 };
-
-const statuses = ['', 'Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
 
 export default function OrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -48,9 +47,9 @@ export default function OrdersPage() {
           <label htmlFor="status-filter">Durum</label>
           <select id="status-filter" value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">Tümü</option>
-            {statuses.filter(Boolean).map((s) => (
-              <option key={s} value={s}>
-                {s}
+            {ORDER_STATUSES.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
               </option>
             ))}
           </select>
@@ -74,7 +73,7 @@ export default function OrdersPage() {
                   <th>Müşteri</th>
                   <th>Durum</th>
                   <th>Tutar</th>
-                  <th></th>
+                  <th className="table-actions-col" aria-label="İşlemler" />
                 </tr>
               </thead>
               <tbody>
@@ -89,13 +88,15 @@ export default function OrdersPage() {
                       <div className="product-meta">{o.customerEmail}</div>
                     </td>
                     <td>
-                      <span className="badge badge-muted">{o.status}</span>
+                      <span className="badge badge-muted">{orderStatusLabel(o.status)}</span>
                     </td>
                     <td className="price-cell">{formatMoney(o.total)}</td>
-                    <td>
-                      <Link to={`/orders/${o.id}`} className="btn btn-secondary btn-sm">
-                        Detay
-                      </Link>
+                    <td className="table-actions-col">
+                      <div className="actions">
+                        <Link to={`/orders/${o.id}`} className="btn btn-secondary btn-sm">
+                          Detay
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 ))}

@@ -28,7 +28,7 @@ const Footer = () => {
 
   return (
     <footer className="border-t border-border bg-muted/40 dark:bg-muted/60 text-foreground">
-      <div className="container-custom py-6 md:py-10 lg:py-16 px-2 xs:px-4 sm:px-6">
+      <div className="container-custom py-6 md:py-10 lg:py-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-5 gap-4 md:gap-6 lg:gap-12">
           <div className="lg:col-span-2">
             <Link to="/" className="flex items-center mb-3 md:mb-4 lg:mb-6">

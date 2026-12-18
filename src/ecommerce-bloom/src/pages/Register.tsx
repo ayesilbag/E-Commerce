@@ -1,35 +1,68 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import { uiLabel, useAppPagesUi } from "@/hooks/useAppPagesUi";
+import { useQuery } from "@tanstack/react-query";
+import PageLayout from "@/components/layout/PageLayout";
+import { uiLabel, uiLabelOr, useAppPagesUi } from "@/hooks/useAppPagesUi";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { Mail, Eye, EyeOff } from "lucide-react";
 import { register as apiRegister } from "@/services/auth.service";
+import ConsentCheckboxLine from "@/components/ConsentCheckboxLine";
+import LegalContentModal from "@/components/LegalContentModal";
+import TurnstileWidget from "@/components/TurnstileWidget";
+import { useSiteSettings } from "@/contexts/SiteSettingsContext";
+import { getLegalPage, UI_CODE } from "@/services/site-settings.service";
+import { resolveLegalPageContent } from "@/lib/legal-page-utils";
+
+const KVKK_SLUG = "kisisel-verilerin-korunmasi" as const;
 
 const Register = () => {
   const auth = useAppPagesUi()?.auth;
   const navigate = useNavigate();
-  const kvkkConsentText = uiLabel(auth?.registerKvkkConsentText);
-  const requiresKvkk = !!kvkkConsentText;
+  const settings = useSiteSettings();
+  const compliance = settings.paymentCompliance;
 
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [kvkkAccepted, setKvkkAccepted] = useState(false);
+  const [marketingAccepted, setMarketingAccepted] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [kvkkModalOpen, setKvkkModalOpen] = useState(false);
+  const [marketingModalOpen, setMarketingModalOpen] = useState(false);
   const [formData, setFormData] = useState({
+    firstName: "",
+    lastName: "",
     email: "",
-    password: ""
+    password: "",
+    confirmPassword: "",
   });
+
+  const kvkkFallback = resolveLegalPageContent(KVKK_SLUG, compliance, compliance?.legalPages);
+  const { data: kvkkApiData } = useQuery({
+    queryKey: ["legal-page", UI_CODE, KVKK_SLUG],
+    queryFn: () => getLegalPage(KVKK_SLUG),
+    staleTime: 10 * 60 * 1000,
+    enabled: kvkkModalOpen && Boolean(UI_CODE),
+  });
+
+  const kvkkModalTitle =
+    kvkkApiData?.title?.trim() ||
+    kvkkFallback.title ||
+    uiLabel(auth?.registerKvkkLinkLabel) ||
+    "Kişisel Verilerin Korunması";
+  const kvkkModalContent = kvkkApiData?.content?.trim() || kvkkFallback.content;
+
+  const marketingModalTitle =
+    compliance?.notificationConsentTitle?.trim() || "Bildirim İzni";
+  const marketingModalContent = compliance?.notificationConsentContent?.trim() || null;
+
+  const requiresKvkk = true;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   const showValidationError = (message?: string) => {
@@ -43,7 +76,15 @@ const Register = () => {
     e.preventDefault();
     setIsLoading(true);
 
-    if (!formData.email || !formData.password) {
+    const requiredFields = [
+      formData.firstName,
+      formData.lastName,
+      formData.email,
+      formData.password,
+      formData.confirmPassword,
+    ];
+
+    if (requiredFields.some((value) => !value.trim())) {
       showValidationError(uiLabel(auth?.registerEmptyFieldsMessage));
       setIsLoading(false);
       return;
@@ -51,6 +92,12 @@ const Register = () => {
 
     if (requiresKvkk && !kvkkAccepted) {
       showValidationError(uiLabel(auth?.registerKvkkRequiredMessage));
+      setIsLoading(false);
+      return;
+    }
+
+    if (formData.password !== formData.confirmPassword) {
+      showValidationError(uiLabel(auth?.registerPasswordMismatchMessage));
       setIsLoading(false);
       return;
     }
@@ -63,8 +110,14 @@ const Register = () => {
 
     try {
       await apiRegister({
-        email: formData.email,
+        firstName: formData.firstName.trim(),
+        lastName: formData.lastName.trim(),
+        email: formData.email.trim(),
         password: formData.password,
+        confirmPassword: formData.confirmPassword,
+        kvkkAccepted,
+        marketingConsent: marketingAccepted,
+        turnstileToken,
       });
 
       const successTitle = uiLabel(auth?.registerSuccessTitle);
@@ -91,119 +144,210 @@ const Register = () => {
     ? uiLabel(auth?.registerSubmittingLabel)
     : uiLabel(auth?.registerButtonLabel);
 
+  const requiredMark = <span className="text-destructive ml-0.5">*</span>;
+
   return (
-    <div className="min-h-screen flex flex-col bg-background">
-      <Navbar />
-      <main className="flex-1 flex items-center justify-center px-2 xs:px-4 sm:px-4 md:px-6 py-4 xs:py-6 sm:py-8 md:py-12">
-        <div className="w-full max-w-md">
-          <div className="bg-muted rounded-lg xs:rounded-lg sm:rounded-xl md:rounded-2xl p-4 xs:p-6 md:p-8 shadow-sm border border-border">
-            {(uiLabel(auth?.registerTitle) || uiLabel(auth?.registerSubtitle)) && (
-              <div className="text-center mb-4 xs:mb-6 md:mb-8">
-                {uiLabel(auth?.registerTitle) && (
-                  <h1 className="text-base font-semibold text-foreground mb-1">{auth!.registerTitle}</h1>
-                )}
-                {uiLabel(auth?.registerSubtitle) && (
-                  <p className="text-xs text-muted-foreground">{auth!.registerSubtitle}</p>
-                )}
+    <PageLayout variant="auth">
+      <div className="content-form">
+        <div className="bg-muted rounded-2xl p-6 sm:p-8 shadow-sm border border-border">
+          {(uiLabel(auth?.registerTitle) || uiLabel(auth?.registerSubtitle)) && (
+            <div className="text-center mb-6">
+              {uiLabel(auth?.registerTitle) && (
+                <h1 className="text-lg font-semibold text-foreground mb-1">{auth!.registerTitle}</h1>
+              )}
+              {uiLabel(auth?.registerSubtitle) && (
+                <p className="text-xs text-muted-foreground">{auth!.registerSubtitle}</p>
+              )}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-foreground">
+                  {uiLabelOr(auth?.registerFirstNameLabel, "Ad")}
+                  {requiredMark}
+                </label>
+                <Input
+                  type="text"
+                  name="firstName"
+                  autoComplete="given-name"
+                  value={formData.firstName}
+                  onChange={handleChange}
+                  required
+                  className="h-10 text-sm bg-background"
+                />
               </div>
-            )}
 
-            <form onSubmit={handleSubmit} className="space-y-3 xs:space-y-4 md:space-y-5">
-              {(uiLabel(auth?.emailLabel) || uiLabel(auth?.emailPlaceholder)) && (
-                <div className="space-y-1 xs:space-y-2 md:space-y-2">
-                  {uiLabel(auth?.emailLabel) && (
-                    <label className="text-xs xs:text-sm font-medium text-foreground">{auth!.emailLabel}</label>
-                  )}
-                  <div className="relative">
-                    <Input
-                      type="email"
-                      name="email"
-                      autoComplete="email"
-                      placeholder={uiLabel(auth?.emailPlaceholder)}
-                      value={formData.email}
-                      onChange={handleChange}
-                      required
-                      className="pr-10 text-sm h-9"
-                    />
-                    <div className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                      <Mail size={14} className="xs:size-[16px] md:size-[18px]" />
-                    </div>
-                  </div>
-                </div>
-              )}
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-foreground">
+                  {uiLabelOr(auth?.registerLastNameLabel, "Soyad")}
+                  {requiredMark}
+                </label>
+                <Input
+                  type="text"
+                  name="lastName"
+                  autoComplete="family-name"
+                  value={formData.lastName}
+                  onChange={handleChange}
+                  required
+                  className="h-10 text-sm bg-background"
+                />
+              </div>
+            </div>
 
-              {(uiLabel(auth?.passwordLabel) || uiLabel(auth?.passwordPlaceholder)) && (
-                <div className="space-y-1 xs:space-y-2 md:space-y-2">
-                  {uiLabel(auth?.passwordLabel) && (
-                    <label className="text-xs xs:text-sm font-medium text-foreground">{auth!.passwordLabel}</label>
-                  )}
-                  <div className="relative">
-                    <Input
-                      type={showPassword ? "text" : "password"}
-                      name="password"
-                      autoComplete="new-password"
-                      placeholder={uiLabel(auth?.passwordPlaceholder)}
-                      value={formData.password}
-                      onChange={handleChange}
-                      required
-                      className="pr-10 text-sm h-9"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-muted-foreground"
-                    >
-                      {showPassword ? <EyeOff size={14} className="xs:size-[16px] md:size-[18px]" /> : <Eye size={14} className="xs:size-[16px] md:size-[18px]" />}
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {kvkkConsentText && (
-                <div className="flex items-start gap-2">
-                  <Checkbox
-                    id="kvkk"
-                    checked={kvkkAccepted}
-                    onCheckedChange={(v) => setKvkkAccepted(v === true)}
-                    className="mt-0.5 w-4 h-4 shrink-0"
-                  />
-                  <label htmlFor="kvkk" className="text-xs text-muted-foreground leading-relaxed cursor-pointer">
-                    {kvkkConsentText}
+            {(uiLabel(auth?.emailLabel) || uiLabel(auth?.emailPlaceholder)) && (
+              <div className="space-y-1.5">
+                {uiLabel(auth?.emailLabel) && (
+                  <label className="text-xs font-medium text-foreground">
+                    {auth!.emailLabel}
+                    {requiredMark}
                   </label>
+                )}
+                <div className="relative">
+                  <Input
+                    type="email"
+                    name="email"
+                    autoComplete="email"
+                    placeholder={uiLabel(auth?.emailPlaceholder)}
+                    value={formData.email}
+                    onChange={handleChange}
+                    required
+                    className="pr-10 text-sm h-10 bg-background"
+                  />
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+                    <Mail size={16} />
+                  </div>
                 </div>
-              )}
-
-              {registerButtonLabel && (
-                <Button
-                  type="submit"
-                  className="w-full bg-primary text-primary-foreground hover:opacity-90 font-medium h-9 text-sm"
-                  disabled={isLoading || (requiresKvkk && !kvkkAccepted)}
-                >
-                  {registerButtonLabel}
-                </Button>
-              )}
-            </form>
-
-            {(uiLabel(auth?.registerHasAccountText) || uiLabel(auth?.registerLoginLink)) && (
-              <div className="text-center mt-4 xs:mt-5 md:mt-6">
-                <p className="text-xs xs:text-sm text-muted-foreground">
-                  {uiLabel(auth?.registerHasAccountText) && <>{auth!.registerHasAccountText}{" "}</>}
-                  {uiLabel(auth?.registerLoginLink) && (
-                    <button
-                      onClick={() => navigate("/login")}
-                      className="text-primary font-semibold hover:underline"
-                    >
-                      {auth!.registerLoginLink}
-                    </button>
-                  )}
-                </p>
               </div>
             )}
-          </div>
+
+            {(uiLabel(auth?.passwordLabel) || uiLabel(auth?.passwordPlaceholder)) && (
+              <div className="space-y-1.5">
+                {uiLabel(auth?.passwordLabel) && (
+                  <label className="text-xs font-medium text-foreground">
+                    {auth!.passwordLabel}
+                    {requiredMark}
+                  </label>
+                )}
+                <div className="relative">
+                  <Input
+                    type={showPassword ? "text" : "password"}
+                    name="password"
+                    autoComplete="new-password"
+                    placeholder={uiLabel(auth?.passwordPlaceholder)}
+                    value={formData.password}
+                    onChange={handleChange}
+                    required
+                    className="pr-10 text-sm h-10 bg-background"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {uiLabelOr(auth?.registerPasswordConfirmLabel, "Şifre Tekrarı") && (
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-foreground">
+                  {uiLabelOr(auth?.registerPasswordConfirmLabel, "Şifre Tekrarı")}
+                  {requiredMark}
+                </label>
+                <div className="relative">
+                  <Input
+                    type={showConfirmPassword ? "text" : "password"}
+                    name="confirmPassword"
+                    autoComplete="new-password"
+                    placeholder={uiLabel(auth?.registerPasswordConfirmPlaceholder)}
+                    value={formData.confirmPassword}
+                    onChange={handleChange}
+                    required
+                    className="pr-10 text-sm h-10 bg-background"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                  >
+                    {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-3 pt-1">
+              <ConsentCheckboxLine
+                id="kvkk"
+                checked={kvkkAccepted}
+                onCheckedChange={setKvkkAccepted}
+                linkLabel={uiLabelOr(auth?.registerKvkkLinkLabel, "Kişisel Verilerin Korunması")}
+                suffix={uiLabelOr(auth?.registerKvkkConsentSuffix, "metnini okudum ve kabul ediyorum.")}
+                onLinkClick={() => setKvkkModalOpen(true)}
+                required
+              />
+
+              <ConsentCheckboxLine
+                id="marketing"
+                checked={marketingAccepted}
+                onCheckedChange={setMarketingAccepted}
+                prefix={uiLabelOr(auth?.registerMarketingConsentPrefix, "Kampanyalardan haberdar olmak için")}
+                linkLabel={uiLabelOr(auth?.registerMarketingLinkLabel, "elektronik ileti")}
+                suffix={uiLabelOr(auth?.registerMarketingConsentSuffix, "almak istiyorum.")}
+                onLinkClick={() => setMarketingModalOpen(true)}
+              />
+            </div>
+
+            <TurnstileWidget onVerify={setTurnstileToken} className="flex justify-center" />
+
+            {registerButtonLabel && (
+              <Button
+                type="submit"
+                className="w-full bg-primary text-primary-foreground hover:opacity-90 font-semibold h-11 text-sm rounded-lg"
+                disabled={isLoading || (requiresKvkk && !kvkkAccepted)}
+              >
+                {registerButtonLabel}
+              </Button>
+            )}
+          </form>
+
+          {(uiLabel(auth?.registerHasAccountText) || uiLabel(auth?.registerLoginLink)) && (
+            <div className="text-center mt-5">
+              <p className="text-xs text-muted-foreground">
+                {uiLabel(auth?.registerHasAccountText) && <>{auth!.registerHasAccountText}{" "}</>}
+                {uiLabel(auth?.registerLoginLink) && (
+                  <button
+                    type="button"
+                    onClick={() => navigate("/login")}
+                    className="text-primary font-semibold hover:underline"
+                  >
+                    {auth!.registerLoginLink}
+                  </button>
+                )}
+              </p>
+            </div>
+          )}
         </div>
-      </main>
-      <Footer />
-    </div>
+      </div>
+
+      <LegalContentModal
+        open={kvkkModalOpen}
+        onOpenChange={setKvkkModalOpen}
+        title={kvkkModalTitle}
+        html={kvkkModalContent}
+      />
+
+      <LegalContentModal
+        open={marketingModalOpen}
+        onOpenChange={setMarketingModalOpen}
+        title={marketingModalTitle}
+        html={marketingModalContent}
+      />
+    </PageLayout>
   );
 };
 

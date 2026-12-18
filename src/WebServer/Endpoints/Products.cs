@@ -1,4 +1,5 @@
 using ECommerce.Application.Products.DTOs;
+using ECommerce.Application.Settings;
 using ECommerce.Infrastructure.Data;
 using ECommerce.WebServer.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +15,7 @@ public class Products : EndpointGroupBase
             .WithOpenApi();
 
         group.MapGet("/", GetProductsAsync);
+        group.MapGet("/home-rows", GetHomeProductRowsAsync);
         group.MapGet("/{productId}", GetProductDetailAsync);
         group.MapGet("/{productId}/reviews", GetProductReviewsAsync);
     }
@@ -30,49 +32,31 @@ public class Products : EndpointGroupBase
         [FromQuery] int? minRating = null,
         [FromQuery] string? sort = "featured",
         [FromQuery] string? color = null,
-        [FromQuery] string? size = null)
+        [FromQuery] string? size = null,
+        [FromQuery] string? tag = null,
+        [FromQuery] string? fit = null,
+        [FromQuery] string? material = null,
+        [FromQuery] string? season = null)
     {
-        var query = context.Products.Where(x => !x.IsDeleted && x.IsActive);
+        var filtered = ProductQueryHelper.ApplyFilters(
+            ProductQueryHelper.ActiveProducts(context.Products),
+            search,
+            category,
+            minPrice,
+            maxPrice,
+            minRating,
+            color,
+            size,
+            tag,
+            fit,
+            material,
+            season);
 
-        // Apply filters
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            query = query.Where(x => x.Name.Contains(search) || (x.Description != null && x.Description.Contains(search)));
-        }
+        var sorted = ProductQueryHelper.ApplySort(filtered, sort);
 
-        if (!string.IsNullOrWhiteSpace(category))
-        {
-            query = query.Where(x => x.Category == category);
-        }
+        var totalCount = await sorted.CountAsync(cancellationToken);
 
-        if (minPrice.HasValue)
-        {
-            query = query.Where(x => x.Price >= minPrice.Value);
-        }
-
-        if (maxPrice.HasValue)
-        {
-            query = query.Where(x => x.Price <= maxPrice.Value);
-        }
-
-        if (minRating.HasValue)
-        {
-            query = query.Where(x => x.Rating >= minRating.Value);
-        }
-
-        // Apply sorting
-        query = sort switch
-        {
-            "price_asc" => query.OrderBy(x => x.Price),
-            "price_desc" => query.OrderByDescending(x => x.Price),
-            "newest" => query.OrderByDescending(x => x.Created),
-            "rating" => query.OrderByDescending(x => x.Rating),
-            _ => query.OrderByDescending(x => x.Created)
-        };
-
-        var totalCount = await query.CountAsync(cancellationToken);
-
-        var productEntities = await query
+        var productEntities = await sorted
             .Skip((page - 1) * limit)
             .Take(limit)
             .ToListAsync(cancellationToken);
@@ -114,6 +98,49 @@ public class Products : EndpointGroupBase
         };
 
         return Results.Ok(new { success = true, data = response });
+    }
+
+    private static async Task<IResult> GetHomeProductRowsAsync(
+        ApplicationDbContext context,
+        CancellationToken cancellationToken,
+        [FromQuery] string? code = null)
+    {
+        if (!SiteSettingsRules.TryNormalizeCode(code, out var normalizedCode))
+        {
+            return Results.BadRequest(new { success = false, message = "Geçersiz UI kodu" });
+        }
+
+        var settings = await SiteSettingsHelper.GetActiveByCodeAsync(context, normalizedCode, cancellationToken);
+        if (settings is null)
+        {
+            return Results.NotFound(new { success = false, message = "Site ayarları bulunamadı" });
+        }
+
+        var storefront = SiteStorefrontContentRules.ToDto(settings);
+        var rows = new List<object>();
+
+        foreach (var row in storefront.ProductRows)
+        {
+            var limit = row.Limit > 0 ? Math.Min(row.Limit, 48) : 12;
+            var entities = await ProductQueryHelper.FetchPageAsync(
+                context.Products,
+                row.Sort,
+                page: 1,
+                limit,
+                cancellationToken);
+
+            rows.Add(new
+            {
+                row.Title,
+                row.Subtitle,
+                row.ViewAllHref,
+                row.Sort,
+                row.Limit,
+                products = entities.Select(ProductMapper.ToDto).ToList()
+            });
+        }
+
+        return Results.Ok(new { success = true, data = new { rows } });
     }
 
     private async Task<IResult> GetProductDetailAsync(

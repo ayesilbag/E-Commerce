@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import PageHeader from '../components/PageHeader';
+import { orderStatusLabel } from '../constants/order-status';
 
 type Stats = {
   totalProducts: number;
@@ -93,7 +94,7 @@ export default function DashboardPage() {
                   <th>Sipariş</th>
                   <th>Durum</th>
                   <th>Tutar</th>
-                  <th></th>
+                  <th className="table-actions-col" aria-label="İşlemler" />
                 </tr>
               </thead>
               <tbody>
@@ -101,13 +102,15 @@ export default function DashboardPage() {
                   <tr key={o.id}>
                     <td className="product-name">{o.orderNumber}</td>
                     <td>
-                      <span className="badge badge-muted">{o.status}</span>
+                      <span className="badge badge-muted">{orderStatusLabel(o.status)}</span>
                     </td>
                     <td className="price-cell">{formatMoney(o.total)}</td>
-                    <td>
-                      <Link to={`/orders/${o.id}`} className="btn btn-secondary btn-sm">
-                        Detay
-                      </Link>
+                    <td className="table-actions-col">
+                      <div className="actions">
+                        <Link to={`/orders/${o.id}`} className="btn btn-secondary btn-sm">
+                          Detay
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 ))}

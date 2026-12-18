@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useState, useEffect, useMemo } from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -10,7 +10,8 @@ import {
   User,
   X,
   ChevronRight,
-  LogOut
+  LogOut,
+  Headphones,
 } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
@@ -23,39 +24,138 @@ import { useWishlist } from "@/contexts/WishlistContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSiteSettings } from "@/contexts/SiteSettingsContext";
 import { getImageUrl } from "@/lib/product-utils";
-import { getCategories } from "@/services/categories.service";
-import type { Category, NavbarUiContent } from "@/types";
+import { useCategories } from "@/hooks/useCategories";
+import type { FooterLink, NavbarUiContent } from "@/types";
 import CartSidebar from "./CartSidebar";
 import WishlistSidebar from "./WishlistSidebar";
 import { ThemeToggle } from "./ThemeToggle";
+import { preventAutoFocusScroll } from "@/lib/focus-utils";
+
+const CORPORATE_PATH_PREFIXES = ["/about", "/contact", "/privacy", "/delivery-returns", "/track-order"];
+
+function isCorporateLink(href: string): boolean {
+  const path = href.split("#")[0].split("?")[0].toLowerCase();
+  return CORPORATE_PATH_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+}
+
+function resolveNavLinks(
+  primaryLinks: FooterLink[],
+  utilityLinks: FooterLink[] = [],
+): { shopLinks: FooterLink[]; utilityLinks: FooterLink[] } {
+  if (utilityLinks.length > 0) {
+    return { shopLinks: primaryLinks, utilityLinks };
+  }
+
+  const shop: FooterLink[] = [];
+  const utility: FooterLink[] = [];
+  for (const link of primaryLinks) {
+    if (isCorporateLink(link.href)) {
+      utility.push(link);
+    } else {
+      shop.push(link);
+    }
+  }
+  return { shopLinks: shop, utilityLinks: utility };
+}
+
+function pathMatches(currentPath: string, href: string): boolean {
+  const target = href.split("#")[0].split("?")[0];
+  if (target === "/") return currentPath === "/";
+  return currentPath === target || currentPath.startsWith(`${target}/`);
+}
+
+function linkBasePath(href: string): string {
+  return href.split("#")[0].split("?")[0];
+}
+
+function resolveShopEntry(
+  shopLinks: FooterLink[],
+  shopSectionTitle?: string | null,
+): { main: FooterLink; extras: FooterLink[] } {
+  const main =
+    shopLinks.find((link) => linkBasePath(link.href) === "/shop") ??
+    ({
+      label: shopSectionTitle?.trim() || "Tüm Ürünler",
+      href: "/shop",
+    } satisfies FooterLink);
+
+  const extras = shopLinks.filter(
+    (link) => link !== main && linkBasePath(link.href) !== "/shop",
+  );
+
+  return { main, extras };
+}
+
+const navTabClass = (isActive: boolean) =>
+  `shrink-0 px-3 py-1 text-sm font-medium transition-colors border-b-2 ${
+    isActive
+      ? "text-primary border-primary"
+      : "text-muted-foreground border-transparent hover:text-primary hover:border-primary/40"
+  }`;
+
+const NavAction = ({
+  icon,
+  label,
+  badge,
+  onClick,
+  className = "",
+}: {
+  icon: React.ReactNode;
+  label: string;
+  badge?: number;
+  onClick?: () => void;
+  className?: string;
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className={`relative flex flex-col items-center gap-0.5 px-2 py-1 text-muted-foreground hover:text-primary transition-colors min-w-[52px] ${className}`}
+  >
+    <span className="relative">
+      {icon}
+      {badge != null && badge > 0 && (
+        <span className="absolute -top-1.5 -right-2 bg-primary text-primary-foreground text-[10px] font-semibold rounded-full min-w-[16px] h-4 px-1 flex items-center justify-center">
+          {badge > 99 ? "99+" : badge}
+        </span>
+      )}
+    </span>
+    <span className="text-[11px] font-medium leading-none hidden lg:block">{label}</span>
+  </button>
+);
 
 const Navbar = () => {
   const isMobile = useIsMobile();
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, isAuthenticated } = useAuth();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [isCartOpen, setIsCartOpen] = useState(false);
   const [isWishlistOpen, setIsWishlistOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [isScrolled, setIsScrolled] = useState(false);
   const [isHidden, setIsHidden] = useState(false);
   const [lastScrollY, setLastScrollY] = useState(0);
-  const { cartCount } = useCart();
+  const { cartCount, isCartOpen, setCartOpen } = useCart();
   const { wishlistCount } = useWishlist();
-  const [categories, setCategories] = useState<Category[]>([]);
+  const { data: categories = [] } = useCategories();
   const settings = useSiteSettings();
   const nav = settings.storefrontContent?.navbar;
   const siteName = settings.siteName;
   const logoUrl = settings.logoUrl ? getImageUrl(settings.logoUrl) : null;
   const showSearch = Boolean(nav?.searchPlaceholder);
   const showCategories = Boolean(nav?.categoriesLabel) && categories.length > 0;
-  const primaryLinks = nav?.primaryLinks ?? [];
 
-  useEffect(() => {
-    getCategories()
-      .then((data) => setCategories(data.filter((c) => c.isActive)))
-      .catch((err) => console.error("Error fetching categories:", err));
-  }, []);
+  const { shopLinks, utilityLinks } = useMemo(
+    () => resolveNavLinks(nav?.primaryLinks ?? [], nav?.utilityLinks ?? []),
+    [nav?.primaryLinks, nav?.utilityLinks],
+  );
+
+  const { main: shopLink, extras: extraShopLinks } = useMemo(
+    () => resolveShopEntry(shopLinks, nav?.shopSectionTitle),
+    [shopLinks, nav?.shopSectionTitle],
+  );
+
+  const showBottomNav = Boolean(nav);
+  const showUtilityBar = utilityLinks.length > 0;
 
   useEffect(() => {
     const handleScroll = () => {
@@ -71,8 +171,8 @@ const Navbar = () => {
       setIsScrolled(currentScrollY > 10);
     };
 
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
   }, [lastScrollY]);
 
   const handleSearch = () => {
@@ -82,104 +182,105 @@ const Navbar = () => {
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
+    if (e.key === "Enter") {
       handleSearch();
     }
   };
 
   const accountLabel = isAuthenticated ? nav?.accountLabel : nav?.loginLabel;
-  const showBottomNav = showCategories || primaryLinks.length > 0;
 
   return (
     <header
       className={`sticky top-0 z-40 bg-background border-b border-border transition-transform duration-300 ease-in-out ${
-        isHidden ? '-translate-y-full' : 'translate-y-0'
-      } ${isScrolled ? 'shadow-sm' : ''}`}
+        isHidden ? "-translate-y-full" : "translate-y-0"
+      } ${isScrolled ? "shadow-sm" : ""}`}
     >
-      <div className="container-custom px-2 xs:px-4 sm:px-6">
-        <div className="flex items-center justify-between h-14 xs:h-16 md:h-20">
+      {showUtilityBar && (
+        <div className="hidden lg:block border-b border-border/60 bg-muted/30">
+          <div className="container-custom">
+            <div className="flex items-center justify-end gap-4 h-8">
+              {utilityLinks.map((link) => (
+                <Link
+                  key={`${link.href}-${link.label}`}
+                  to={link.href}
+                  className="text-xs text-muted-foreground hover:text-primary transition-colors whitespace-nowrap"
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="container-custom">
+        <div className="flex items-center justify-between gap-2 h-14 xs:h-16 lg:h-[72px]">
           <Link to="/" className="flex items-center shrink-0">
             {logoUrl ? (
               <>
                 <img
                   src={logoUrl}
                   alt={siteName}
-                  className="h-9 w-9 object-contain md:hidden"
+                  className="h-9 w-9 object-contain lg:hidden"
                 />
                 <img
                   src={logoUrl}
                   alt={siteName}
-                  className="hidden md:block h-14 w-auto max-h-14"
+                  className="hidden lg:block h-12 w-auto max-h-12"
                 />
               </>
             ) : siteName ? (
-              <span className="font-semibold text-base md:text-lg truncate">{siteName}</span>
+              <span className="font-bold text-lg lg:text-xl truncate tracking-tight">{siteName}</span>
             ) : null}
           </Link>
 
           {showSearch && (
-          <div className="hidden md:flex flex-1 max-w-xl mx-2 md:mx-4 lg:mx-8">
-            <div className="relative w-full">
-              <Input
-                type="text"
-                placeholder={nav!.searchPlaceholder!}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyDown={handleKeyPress}
-                className="w-full h-9 md:h-10 pr-10 md:pr-12 text-sm border-primary/30 focus:border-primary focus:ring-primary"
-              />
-              <button
-                onClick={handleSearch}
-                className="absolute right-2 md:right-3 top-1/2 -translate-y-1/2 text-primary hover:text-primary/80 cursor-pointer"
-              >
-                <Search size={16} />
-              </button>
+            <div className="hidden lg:flex flex-1 max-w-2xl mx-4 xl:mx-8">
+              <div className="relative w-full">
+                <Search
+                  size={18}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-primary pointer-events-none"
+                />
+                <Input
+                  type="text"
+                  placeholder={nav!.searchPlaceholder!}
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={handleKeyPress}
+                  className="w-full h-10 pl-10 pr-4 text-sm rounded-full bg-muted/50 border-transparent focus:border-primary/30 focus:bg-background focus:ring-primary/20"
+                />
+              </div>
             </div>
-          </div>
           )}
 
-          <div className="flex items-center gap-1 md:gap-2">
+          <div className="flex items-center gap-0.5 md:gap-1">
             {accountLabel && (
-            <Button
-              variant="outline"
-              className="hidden md:flex items-center gap-1.5 md:gap-2 border-primary text-primary hover:bg-primary hover:border-primary hover:text-primary-foreground px-2 md:px-3 py-1.5 md:py-2 rounded-lg h-auto transition-all duration-300 ease-in-out text-xs md:text-sm"
-              onClick={() => navigate(isAuthenticated ? '/account' : '/login')}
-            >
-              <User size={14} />
-              <span className="font-medium hidden md:inline">{accountLabel}</span>
-            </Button>
+              <NavAction
+                icon={<User size={20} strokeWidth={1.75} />}
+                label={accountLabel}
+                onClick={() => navigate(isAuthenticated ? "/account" : "/login")}
+                className="hidden lg:flex"
+              />
             )}
 
             {nav?.wishlistLabel && (
-            <Button
-              variant="outline"
-              className="hidden md:flex items-center gap-1.5 md:gap-2 border-primary text-primary hover:bg-primary hover:border-primary hover:text-primary-foreground px-2 md:px-3 py-1.5 md:py-2 rounded-lg h-auto transition-all duration-300 ease-in-out text-xs md:text-sm"
-              onClick={() => setIsWishlistOpen(true)}
-            >
-              <Heart size={14} />
-              <span className="font-medium hidden lg:inline">{nav.wishlistLabel}</span>
-              {wishlistCount > 0 && (
-                <span className="ml-1 bg-primary text-primary-foreground text-xs md:text-sm rounded-full w-4 h-4 md:w-6 md:h-6 flex items-center justify-center">
-                  {wishlistCount}
-                </span>
-              )}
-            </Button>
+              <NavAction
+                icon={<Heart size={20} strokeWidth={1.75} />}
+                label={nav.wishlistLabel}
+                badge={wishlistCount}
+                onClick={() => setIsWishlistOpen(true)}
+                className="hidden lg:flex"
+              />
             )}
 
             {nav?.cartLabel && (
-            <Button
-              variant="outline"
-              className="hidden md:flex items-center gap-1.5 md:gap-2 border-primary text-primary hover:bg-primary hover:border-primary hover:text-primary-foreground px-2 md:px-3 py-1.5 md:py-2 rounded-lg h-auto relative transition-all duration-300 ease-in-out text-xs md:text-sm"
-              onClick={() => setIsCartOpen(true)}
-            >
-              <ShoppingBag size={14} />
-              <span className="font-medium hidden lg:inline">{nav.cartLabel}</span>
-              {cartCount > 0 && (
-                <span className="ml-1 bg-primary text-primary-foreground text-xs md:text-sm rounded-full w-4 h-4 md:w-6 md:h-6 flex items-center justify-center">
-                  {cartCount}
-                </span>
-              )}
-            </Button>
+              <NavAction
+                icon={<ShoppingBag size={20} strokeWidth={1.75} />}
+                label={nav.cartLabel}
+                badge={cartCount}
+                onClick={() => setCartOpen(true)}
+                className="hidden lg:flex"
+              />
             )}
 
             <ThemeToggle />
@@ -191,13 +292,21 @@ const Navbar = () => {
                     <Menu size={18} />
                   </Button>
                 </SheetTrigger>
-                <SheetContent className="bg-background border-l border-border p-0 rounded-l-xl w-[280px] sm:w-[320px] max-h-screen overflow-y-auto" side="right">
+                <SheetContent
+                  className="bg-background border-l border-border p-0 rounded-l-xl w-[280px] sm:w-[320px] max-h-screen overflow-y-auto"
+                  side="right"
+                  onCloseAutoFocus={preventAutoFocusScroll}
+                >
                   <MobileNavigation
                     nav={nav}
+                    shopLink={shopLink}
+                    extraShopLinks={extraShopLinks}
+                    utilityLinks={utilityLinks}
+                    categories={categories}
                     onClose={() => setIsDrawerOpen(false)}
                     onOpenCart={() => {
                       setIsDrawerOpen(false);
-                      setIsCartOpen(true);
+                      setCartOpen(true);
                     }}
                     onOpenWishlist={() => {
                       setIsDrawerOpen(false);
@@ -217,47 +326,89 @@ const Navbar = () => {
         </div>
 
         {showBottomNav && (
-        <div className="hidden md:flex items-center gap-3 md:gap-6 lg:gap-8 py-1.5 md:py-2 lg:py-3 border-t border-border">
-          {showCategories && (
-          <div className="relative group">
-            <button className="flex items-center gap-1 text-xs md:text-sm font-medium text-muted-foreground hover:text-primary transition-colors">
-              <span>{nav!.categoriesLabel}</span>
-              <ChevronRight size={12} className="rotate-90" />
-            </button>
+          <div className="hidden lg:flex items-center gap-1 py-2 border-t border-border/60 min-h-[44px]">
+            {showCategories && (
+              <div className="relative group shrink-0">
+                <button
+                  type="button"
+                  className="flex items-center gap-1.5 px-2 py-1 text-sm font-semibold text-foreground hover:text-primary transition-colors"
+                >
+                  <Menu size={16} />
+                  <span>{nav!.categoriesLabel}</span>
+                </button>
 
-            <div className="absolute top-full left-0 mt-1 md:mt-2 w-48 md:w-60 bg-popover rounded-lg shadow-lg border border-border py-1.5 md:py-2 z-50 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
-              <div className="max-h-48 md:max-h-64 lg:max-h-96 overflow-y-auto">
-                {categories.map((category) => (
+                <div className="absolute top-full left-0 mt-1 w-56 bg-popover rounded-lg shadow-lg border border-border py-1 z-50 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
+                  <div className="max-h-80 overflow-y-auto">
+                    <Link
+                      to={shopLink.href}
+                      className="flex items-center justify-between px-4 py-2 hover:bg-accent text-sm font-semibold text-foreground hover:text-primary transition-colors border-b border-border/60"
+                    >
+                      <span>{shopLink.label}</span>
+                      <ChevronRight size={12} />
+                    </Link>
+                    {categories.map((category) => (
+                      <Link
+                        key={category.id}
+                        to={`/category/${encodeURIComponent(category.slug)}`}
+                        className="flex items-center justify-between px-4 py-2 hover:bg-accent text-sm text-muted-foreground hover:text-primary transition-colors"
+                      >
+                        <span>{category.name}</span>
+                        <ChevronRight size={12} />
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <nav className="flex items-center gap-1 overflow-x-auto flex-1 scrollbar-none">
+              <Link
+                to={shopLink.href}
+                className={navTabClass(pathMatches(location.pathname, shopLink.href))}
+              >
+                {shopLink.label}
+              </Link>
+
+              {categories.slice(0, 10).map((category) => {
+                const categoryPath = `/category/${encodeURIComponent(category.slug)}`;
+                const isActive = pathMatches(location.pathname, categoryPath);
+                return (
                   <Link
                     key={category.id}
-                    to={`/category/${encodeURIComponent(category.slug)}`}
-                    className="flex items-center justify-between px-2 md:px-4 py-1.5 md:py-2 hover:bg-accent text-xs md:text-sm text-muted-foreground hover:text-primary transition-colors"
+                    to={categoryPath}
+                    className={navTabClass(isActive)}
                   >
-                    <span>{category.name}</span>
-                    <ChevronRight size={10} />
+                    {category.name}
                   </Link>
-                ))}
-              </div>
-            </div>
-          </div>
-          )}
+                );
+              })}
+            </nav>
 
-          {primaryLinks.map((link) => (
-            <Link
-              key={`${link.href}-${link.label}`}
-              to={link.href}
-              className="text-xs md:text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
-            >
-              {link.label}
-            </Link>
-          ))}
-        </div>
+            {extraShopLinks.length > 0 && (
+              <div className="flex items-center gap-3 shrink-0 ml-auto pl-4 border-l border-border/60">
+                {extraShopLinks.map((link) => {
+                  const isActive = pathMatches(location.pathname, link.href);
+                  return (
+                    <Link
+                      key={`${link.href}-${link.label}`}
+                      to={link.href}
+                      className={`text-sm font-semibold whitespace-nowrap transition-colors ${
+                        isActive ? "text-primary" : "text-foreground hover:text-primary"
+                      }`}
+                    >
+                      {link.label}
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         )}
       </div>
 
       <CartSidebar
         open={isCartOpen}
-        onClose={() => setIsCartOpen(false)}
+        onClose={() => setCartOpen(false)}
       />
 
       <WishlistSidebar
@@ -268,8 +419,14 @@ const Navbar = () => {
   );
 };
 
+type CategoryItem = { id: string; name: string; slug: string };
+
 const MobileNavigation = ({
   nav,
+  shopLink,
+  extraShopLinks,
+  utilityLinks,
+  categories,
   onClose,
   onOpenCart,
   onOpenWishlist,
@@ -281,6 +438,10 @@ const MobileNavigation = ({
   logoUrl,
 }: {
   nav: NavbarUiContent;
+  shopLink: FooterLink;
+  extraShopLinks: FooterLink[];
+  utilityLinks: FooterLink[];
+  categories: CategoryItem[];
   onClose: () => void;
   onOpenCart: () => void;
   onOpenWishlist: () => void;
@@ -294,18 +455,19 @@ const MobileNavigation = ({
   const navigate = useNavigate();
   const { logout } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
-  const primaryLinks = nav.primaryLinks ?? [];
-  const showShopSection = Boolean(nav.shopSectionTitle) && primaryLinks.length > 0;
+  const showShopSection = Boolean(nav.shopSectionTitle);
   const showAccountSection = Boolean(nav.accountSectionTitle);
+  const showUtilitySection = utilityLinks.length > 0;
 
   const handleSearch = () => {
     if (searchQuery.trim()) {
       navigate(`/shop?search=${encodeURIComponent(searchQuery)}`);
+      onClose();
     }
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
+    if (e.key === "Enter") {
       handleSearch();
     }
   };
@@ -317,12 +479,12 @@ const MobileNavigation = ({
 
   const handleLogout = async () => {
     await logout();
-    navigate('/');
+    navigate("/");
     onClose();
   };
 
   const greetingName =
-    user?.fullName?.split(' ')[0] ||
+    user?.fullName?.split(" ")[0] ||
     nav.guestNameFallback ||
     null;
 
@@ -348,71 +510,128 @@ const MobileNavigation = ({
       </div>
 
       {nav.searchPlaceholder && (
-      <div className="mb-6">
-        <div className="relative">
-          <Input
-            type="text"
-            placeholder={nav.searchPlaceholder}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            onKeyDown={handleKeyPress}
-            className="w-full h-10 pr-10"
-          />
-          <button
-            onClick={handleSearch}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-          >
-            <Search size={18} />
-          </button>
+        <div className="mb-6">
+          <div className="relative">
+            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-primary" />
+            <Input
+              type="text"
+              placeholder={nav.searchPlaceholder}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={handleKeyPress}
+              className="w-full h-10 pl-10 pr-4 rounded-full bg-muted/50 border-transparent"
+            />
+          </div>
         </div>
-      </div>
       )}
 
       <div className="flex-1">
         {showShopSection && (
-        <nav className="mb-8">
-          <h3 className="text-muted-foreground text-xs xs:text-sm font-semibold mb-3 uppercase tracking-wider px-2">
-            {nav.shopSectionTitle}
-          </h3>
-          <div className="flex flex-col gap-2">
-            {primaryLinks.map((link) => (
+          <nav className="mb-8">
+            <h3 className="text-muted-foreground text-xs xs:text-sm font-semibold mb-3 uppercase tracking-wider px-2">
+              {nav.shopSectionTitle}
+            </h3>
+            <div className="flex flex-col gap-1">
               <button
-                key={`${link.href}-${link.label}`}
-                onClick={() => handleNavigate(link.href)}
-                className="w-full text-left px-3 py-2.5 rounded-md text-sm hover:bg-accent transition-colors font-medium"
+                onClick={() => handleNavigate(shopLink.href)}
+                className="w-full text-left px-3 py-2.5 rounded-md text-sm hover:bg-accent transition-colors font-semibold text-primary"
               >
-                {link.label}
+                {shopLink.label}
               </button>
-            ))}
-          </div>
-        </nav>
+              {categories.map((category) => (
+                <button
+                  key={category.id}
+                  onClick={() => handleNavigate(`/category/${encodeURIComponent(category.slug)}`)}
+                  className="w-full text-left px-3 py-2.5 rounded-md text-sm hover:bg-accent transition-colors"
+                >
+                  {category.name}
+                </button>
+              ))}
+              {extraShopLinks.map((link) => (
+                <button
+                  key={`${link.href}-${link.label}`}
+                  onClick={() => handleNavigate(link.href)}
+                  className="w-full text-left px-3 py-2.5 rounded-md text-sm hover:bg-accent transition-colors font-medium"
+                >
+                  {link.label}
+                </button>
+              ))}
+            </div>
+          </nav>
         )}
 
         {showAccountSection && (
-        <div className="space-y-2">
-          <h3 className="text-muted-foreground text-xs xs:text-sm font-semibold mb-3 uppercase tracking-wider px-2">
-            {nav.accountSectionTitle}
-          </h3>
+          <div className="space-y-2 mb-8">
+            <h3 className="text-muted-foreground text-xs xs:text-sm font-semibold mb-3 uppercase tracking-wider px-2">
+              {nav.accountSectionTitle}
+            </h3>
 
-          {isAuthenticated ? (
-            <>
-              {nav.greetingPrefix && greetingName && (
-              <div className="px-3 py-2 text-muted-foreground text-sm">
-                {nav.greetingPrefix} {greetingName}
-              </div>
-              )}
-              {nav.accountLabel && (
+            {isAuthenticated ? (
+              <>
+                {nav.greetingPrefix && greetingName && (
+                  <div className="px-3 py-2 text-muted-foreground text-sm">
+                    {nav.greetingPrefix} {greetingName}
+                  </div>
+                )}
+                {nav.accountLabel && (
+                  <button
+                    onClick={() => handleNavigate("/account")}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm bg-muted/50 hover:bg-accent transition-colors border border-border font-medium"
+                  >
+                    <User size={18} />
+                    <span>{nav.accountLabel}</span>
+                  </button>
+                )}
+                {nav.wishlistLabel && (
+                  <button
+                    onClick={() => handleNavigate("/wishlist")}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm bg-muted/50 hover:bg-accent transition-colors border border-border font-medium"
+                  >
+                    <Heart size={18} />
+                    <span className="flex-1 text-left">{nav.wishlistLabel}</span>
+                    {wishlistCount > 0 && (
+                      <span className="bg-primary text-primary-foreground text-xs px-2 py-0.5 rounded-full font-semibold">
+                        {wishlistCount}
+                      </span>
+                    )}
+                  </button>
+                )}
+                {nav.logoutLabel && (
+                  <button
+                    onClick={handleLogout}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-red-500 bg-muted/50 hover:bg-red-500/10 transition-colors border border-red-500/30 font-medium"
+                  >
+                    <LogOut size={18} />
+                    <span>{nav.logoutLabel}</span>
+                  </button>
+                )}
+              </>
+            ) : (
+              <>
+                {nav.loginLabel && (
+                  <button
+                    onClick={() => handleNavigate("/login")}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm bg-muted/50 hover:bg-accent transition-colors border border-border font-medium"
+                  >
+                    <User size={18} />
+                    <span>{nav.loginLabel}</span>
+                  </button>
+                )}
+                {nav.registerLabel && (
+                  <button
+                    onClick={() => handleNavigate("/register")}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm bg-muted/50 hover:bg-accent transition-colors border border-border font-medium"
+                  >
+                    <User size={18} />
+                    <span>{nav.registerLabel}</span>
+                  </button>
+                )}
+              </>
+            )}
+
+            {!isAuthenticated && nav.wishlistLabel && (
               <button
-                onClick={() => handleNavigate("/account")}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm bg-muted/50 hover:bg-accent transition-colors border border-border font-medium"
-              >
-                <User size={18} />
-                <span>{nav.accountLabel}</span>
-              </button>
-              )}
-              {nav.wishlistLabel && (
-              <button
-                onClick={() => handleNavigate("/wishlist")}
+                onClick={onOpenWishlist}
                 className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm bg-muted/50 hover:bg-accent transition-colors border border-border font-medium"
               >
                 <Heart size={18} />
@@ -423,70 +642,43 @@ const MobileNavigation = ({
                   </span>
                 )}
               </button>
-              )}
-              {nav.logoutLabel && (
-              <button
-                onClick={handleLogout}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-red-500 bg-muted/50 hover:bg-red-500/10 transition-colors border border-red-500/30 font-medium"
-              >
-                <LogOut size={18} />
-                <span>{nav.logoutLabel}</span>
-              </button>
-              )}
-            </>
-          ) : (
-            <>
-              {nav.loginLabel && (
-              <button
-                onClick={() => handleNavigate("/login")}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm bg-muted/50 hover:bg-accent transition-colors border border-border font-medium"
-              >
-                <User size={18} />
-                <span>{nav.loginLabel}</span>
-              </button>
-              )}
-              {nav.registerLabel && (
-              <button
-                onClick={() => handleNavigate("/register")}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm bg-muted/50 hover:bg-accent transition-colors border border-border font-medium"
-              >
-                <User size={18} />
-                <span>{nav.registerLabel}</span>
-              </button>
-              )}
-            </>
-          )}
-
-          {!isAuthenticated && nav.wishlistLabel && (
-          <button
-            onClick={onOpenWishlist}
-            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm bg-muted/50 hover:bg-accent transition-colors border border-border font-medium"
-          >
-            <Heart size={18} />
-            <span className="flex-1 text-left">{nav.wishlistLabel}</span>
-            {wishlistCount > 0 && (
-              <span className="bg-primary text-primary-foreground text-xs px-2 py-0.5 rounded-full font-semibold">
-                {wishlistCount}
-              </span>
             )}
-          </button>
-          )}
 
-          {nav.cartLabel && (
-          <button
-            onClick={onOpenCart}
-            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm bg-primary text-primary-foreground hover:opacity-90 transition-opacity font-medium mt-4"
-          >
-            <ShoppingBag size={18} />
-            <span className="flex-1 text-left">{nav.cartLabel}</span>
-            {cartCount > 0 && (
-              <span className="bg-primary-foreground/20 text-primary-foreground text-xs px-2 py-0.5 rounded-full font-semibold">
-                {cartCount}
-              </span>
+            {nav.cartLabel && (
+              <button
+                onClick={onOpenCart}
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm bg-primary text-primary-foreground hover:opacity-90 transition-opacity font-medium mt-4"
+              >
+                <ShoppingBag size={18} />
+                <span className="flex-1 text-left">{nav.cartLabel}</span>
+                {cartCount > 0 && (
+                  <span className="bg-primary-foreground/20 text-primary-foreground text-xs px-2 py-0.5 rounded-full font-semibold">
+                    {cartCount}
+                  </span>
+                )}
+              </button>
             )}
-          </button>
-          )}
-        </div>
+          </div>
+        )}
+
+        {showUtilitySection && (
+          <nav className="pt-4 border-t border-border">
+            <h3 className="text-muted-foreground text-xs xs:text-sm font-semibold mb-3 uppercase tracking-wider px-2 flex items-center gap-1.5">
+              <Headphones size={14} />
+              Yardım & Bilgi
+            </h3>
+            <div className="flex flex-col gap-1">
+              {utilityLinks.map((link) => (
+                <button
+                  key={`${link.href}-${link.label}`}
+                  onClick={() => handleNavigate(link.href)}
+                  className="w-full text-left px-3 py-2 rounded-md text-sm text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+                >
+                  {link.label}
+                </button>
+              ))}
+            </div>
+          </nav>
         )}
       </div>
     </div>

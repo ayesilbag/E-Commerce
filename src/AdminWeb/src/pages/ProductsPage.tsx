@@ -112,7 +112,7 @@ export default function ProductsPage() {
                   <th>Fiyat</th>
                   <th className="col-hide-mobile">Stok</th>
                   <th>Durum</th>
-                  <th></th>
+                  <th className="table-actions-col" aria-label="İşlemler" />
                 </tr>
               </thead>
               <tbody>
@@ -135,12 +135,12 @@ export default function ProductsPage() {
                         {p.isActive ? 'Aktif' : 'Pasif'}
                       </span>
                     </td>
-                    <td>
+                    <td className="table-actions-col">
                       <div className="actions">
                         <Link to={`/products/${p.id}`} className="btn btn-secondary btn-sm">
                           Düzenle
                         </Link>
-                        <button type="button" className="btn btn-danger btn-sm hide-mobile" onClick={() => remove(p.id)}>
+                        <button type="button" className="btn btn-danger btn-sm" onClick={() => remove(p.id)}>
                           Sil
                         </button>
                       </div>

@@ -1,8 +1,13 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, uploadImage } from '../api/client';
-import { IconUpload } from '../components/Icons';
 import PageHeader from '../components/PageHeader';
+import ImageUploadField from '../components/ImageUploadField';
+import {
+  getAdjacentSection,
+  parseSectionFromHash,
+  type SiteSettingsSectionId,
+} from '../constants/site-settings-sections';
 import { emptyPageSeoRows, mergePageSeoFromApi, type PageSeoFormRow } from '../constants/storefront-pages';
 import {
   emptyStorefrontContentForm,
@@ -15,6 +20,7 @@ import SiteSettingsSection from '../components/SiteSettingsSection';
 import SiteSettingsSectionNav from '../components/SiteSettingsSectionNav';
 import SiteUiCopySection from '../components/SiteUiCopySection';
 import AppPagesUiSection from '../components/AppPagesUiSection';
+import ShopFiltersSection from '../components/ShopFiltersSection';
 import PageSeoFields from '../components/PageSeoFields';
 
 type SocialLinks = {
@@ -35,6 +41,10 @@ type PaymentCompliance = {
   distanceSellingAgreementPageContent?: string | null;
   preInformationFormPageTitle?: string | null;
   preInformationFormPageContent?: string | null;
+  kvkkPageTitle?: string | null;
+  kvkkPageContent?: string | null;
+  notificationConsentTitle?: string | null;
+  notificationConsentContent?: string | null;
   iyzicoPayLogoUrl?: string | null;
 };
 
@@ -44,6 +54,7 @@ const LEGAL_PAGE_FIELDS = [
   { key: 'deliveryReturns', label: 'Teslimat ve iade şartları', slug: 'teslimat-ve-iade', storePath: '/delivery-returns', seoPageKey: 'delivery-returns', field: 'deliveryReturnsPageContent' as const, titleField: 'deliveryReturnsPageTitle' as const },
   { key: 'privacyPolicy', label: 'Gizlilik sözleşmesi', slug: 'gizlilik', storePath: '/privacy', seoPageKey: 'privacy', field: 'privacyPolicyPageContent' as const, titleField: 'privacyPolicyPageTitle' as const },
   { key: 'distanceSelling', label: 'Mesafeli satış sözleşmesi', slug: 'mesafeli-satis', storePath: '/distance-selling', seoPageKey: 'distance-selling', field: 'distanceSellingAgreementPageContent' as const, titleField: 'distanceSellingAgreementPageTitle' as const },
+  { key: 'kvkk', label: 'Kişisel Verilerin Korunması', slug: 'kisisel-verilerin-korunmasi', storePath: '/kvkk', seoPageKey: 'kvkk', field: 'kvkkPageContent' as const, titleField: 'kvkkPageTitle' as const },
 ];
 
 type PaymentComplianceItem = {
@@ -128,6 +139,10 @@ const emptyForm = {
   distanceSellingAgreementPageContent: '',
   preInformationFormPageTitle: '',
   preInformationFormPageContent: '',
+  kvkkPageTitle: '',
+  kvkkPageContent: '',
+  notificationConsentTitle: '',
+  notificationConsentContent: '',
   iyzicoPayLogoUrl: '',
   themePrimaryLight: '#8B5CF6',
   themePrimaryDark: '#A78BFA',
@@ -193,6 +208,10 @@ function mapFromApi(data: ApiSiteSettings) {
     distanceSellingAgreementPageContent: data.paymentCompliance?.distanceSellingAgreementPageContent ?? '',
     preInformationFormPageTitle: data.paymentCompliance?.preInformationFormPageTitle ?? '',
     preInformationFormPageContent: data.paymentCompliance?.preInformationFormPageContent ?? '',
+    kvkkPageTitle: data.paymentCompliance?.kvkkPageTitle ?? '',
+    kvkkPageContent: data.paymentCompliance?.kvkkPageContent ?? '',
+    notificationConsentTitle: data.paymentCompliance?.notificationConsentTitle ?? '',
+    notificationConsentContent: data.paymentCompliance?.notificationConsentContent ?? '',
     iyzicoPayLogoUrl: data.paymentCompliance?.iyzicoPayLogoUrl ?? '',
     themePrimaryLight: data.theme?.primaryLight ?? '#8B5CF6',
     themePrimaryDark: data.theme?.primaryDark ?? '#A78BFA',
@@ -216,9 +235,25 @@ export default function SiteSettingsFormPage() {
 
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(!isNew);
   const [saving, setSaving] = useState(false);
+  const [activeSection, setActiveSection] = useState<SiteSettingsSectionId>(() => {
+    return parseSectionFromHash(window.location.hash) ?? 'genel';
+  });
+
+  const goToSection = useCallback((sectionId: SiteSettingsSectionId) => {
+    setActiveSection(sectionId);
+    window.history.replaceState(null, '', `#${sectionId}`);
+  }, []);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const section = parseSectionFromHash(window.location.hash);
+      if (section) setActiveSection(section);
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   useEffect(() => {
     if (isNew || !id) return;
@@ -246,11 +281,13 @@ export default function SiteSettingsFormPage() {
   };
 
   const complianceStatus = buildComplianceStatus(form);
+  const prevSection = getAdjacentSection(activeSection, 'prev');
+  const nextSection = getAdjacentSection(activeSection, 'next');
+  const complianceComplete = complianceStatus.completed === complianceStatus.total;
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
-    setSuccess('');
     setSaving(true);
 
     const body = {
@@ -281,6 +318,10 @@ export default function SiteSettingsFormPage() {
         distanceSellingAgreementPageContent: form.distanceSellingAgreementPageContent || null,
         preInformationFormPageTitle: form.preInformationFormPageTitle || null,
         preInformationFormPageContent: form.preInformationFormPageContent || null,
+        kvkkPageTitle: form.kvkkPageTitle || null,
+        kvkkPageContent: form.kvkkPageContent || null,
+        notificationConsentTitle: form.notificationConsentTitle || null,
+        notificationConsentContent: form.notificationConsentContent || null,
         iyzicoPayLogoUrl: form.iyzicoPayLogoUrl || null,
       },
       theme: {
@@ -311,18 +352,17 @@ export default function SiteSettingsFormPage() {
 
     try {
       if (isNew) {
-        const res = await api<{ success: boolean; data: ApiSiteSettings }>('/api/admin/site-settings', {
+        await api('/api/admin/site-settings', {
           method: 'POST',
           body: JSON.stringify(body),
         });
-        navigate(`/site-settings/${res.data.id}`, { replace: true });
       } else {
         await api(`/api/admin/site-settings/${id}`, {
           method: 'PUT',
           body: JSON.stringify(body),
         });
-        setSuccess('Site ayarları kaydedildi.');
       }
+      navigate('/site-settings');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Kayıt başarısız');
     } finally {
@@ -342,24 +382,68 @@ export default function SiteSettingsFormPage() {
   return (
     <>
       <PageHeader
-        title={isNew ? 'Yeni UI' : 'UI Düzenle'}
-        subtitle="Mağaza sayfa sırasına göre düzenlenmiş site ayarları"
+        title={isNew ? 'Yeni UI' : form.name || 'UI Düzenle'}
+        subtitle={
+          isNew
+            ? 'Mağaza vitrininiz için yeni bir UI profili oluşturun'
+            : `${form.siteName || form.code} — site ayarlarını bölüm bölüm düzenleyin`
+        }
         action={
           <Link to="/site-settings" className="btn btn-ghost">← Listeye dön</Link>
         }
       />
 
       {error && <div className="error-banner">{error}</div>}
-      {success && (
-        <div className="error-banner" style={{ background: 'rgba(34, 197, 94, 0.12)', color: '#15803d', borderColor: 'rgba(34, 197, 94, 0.3)' }}>
-          {success}
+
+      {!isNew && form.code && (
+        <div className="site-settings-overview card">
+          <div className="site-settings-overview-brand">
+            {form.logoUrl ? (
+              <img src={form.logoUrl} alt="" className="site-settings-overview-logo" />
+            ) : (
+              <div className="site-settings-overview-logo-placeholder">{form.siteName?.charAt(0) ?? '?'}</div>
+            )}
+            <div>
+              <strong className="site-settings-overview-name">{form.siteName || form.name}</strong>
+              <div className="site-settings-overview-meta">
+                <code className="site-settings-overview-code">{form.code}</code>
+                {form.isActive ? (
+                  <span className="badge badge-success">Aktif</span>
+                ) : (
+                  <span className="badge badge-muted">Pasif</span>
+                )}
+                {form.isDefault && <span className="badge">Varsayılan</span>}
+              </div>
+            </div>
+          </div>
+          <div className="site-settings-overview-stats">
+            <div className={`site-settings-stat${complianceComplete ? ' complete' : ''}`}>
+              <span className="site-settings-stat-value">
+                {complianceStatus.completed}/{complianceStatus.total}
+              </span>
+              <span className="site-settings-stat-label">Ödeme uyumluluğu</span>
+            </div>
+            {form.domain && (
+              <div className="site-settings-stat">
+                <span className="site-settings-stat-value site-settings-stat-domain">{form.domain}</span>
+                <span className="site-settings-stat-label">Domain</span>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
       <div className="site-settings-layout">
-        <SiteSettingsSectionNav />
+        <SiteSettingsSectionNav activeSection={activeSection} onSectionChange={goToSection} />
 
-        <form className="card site-settings-form" onSubmit={onSubmit}>
+        <form id="site-settings-form" className="card site-settings-form" onSubmit={onSubmit}>
+          <div
+            role="tabpanel"
+            id={`panel-${activeSection}`}
+            aria-labelledby={`tab-${activeSection}`}
+            className="site-settings-panel"
+          >
+          {activeSection === 'genel' && (
           <SiteSettingsSection
             id="genel"
             title="Genel"
@@ -408,11 +492,12 @@ export default function SiteSettingsFormPage() {
               </p>
             )}
           </SiteSettingsSection>
+          )}
 
+          {activeSection === 'marka-tema' && (
           <SiteSettingsSection
             id="marka-tema"
             title="Marka & Tema"
-            path="—"
             description="Logo, favicon ve renk teması tüm sayfalarda kullanılır."
           >
             <div className="form-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}>
@@ -437,69 +522,60 @@ export default function SiteSettingsFormPage() {
               </div>
             </div>
 
-            <div className="form-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', marginTop: 16 }}>
-              <div className="field">
-                <label>Logo</label>
-                {form.logoUrl && (
-                  <img src={form.logoUrl} alt="Logo önizleme" style={{ maxHeight: 48, marginBottom: 8, display: 'block' }} />
-                )}
-                <label className="btn btn-secondary" style={{ cursor: 'pointer', width: 'fit-content' }}>
-                  <IconUpload /> Logo yükle
-                  <input type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && onUpload(e.target.files[0], 'logoUrl')} />
-                </label>
-                <input value={form.logoUrl} onChange={(e) => setForm({ ...form, logoUrl: e.target.value })} placeholder="veya logo URL girin" style={{ marginTop: 8 }} />
-              </div>
-              <div className="field">
-                <label>Favicon</label>
-                {form.faviconUrl && (
-                  <img src={form.faviconUrl} alt="Favicon önizleme" style={{ maxHeight: 32, marginBottom: 8, display: 'block' }} />
-                )}
-                <label className="btn btn-secondary" style={{ cursor: 'pointer', width: 'fit-content' }}>
-                  <IconUpload /> Favicon yükle
-                  <input type="file" accept="image/*,.ico" hidden onChange={(e) => e.target.files?.[0] && onUpload(e.target.files[0], 'faviconUrl')} />
-                </label>
-                <input value={form.faviconUrl} onChange={(e) => setForm({ ...form, faviconUrl: e.target.value })} placeholder="veya favicon URL girin" style={{ marginTop: 8 }} />
-              </div>
+            <div className="form-grid site-settings-brand-grid">
+              <ImageUploadField
+                label="Logo"
+                value={form.logoUrl}
+                onChange={(logoUrl) => setForm({ ...form, logoUrl })}
+                onUpload={(file) => onUpload(file, 'logoUrl')}
+                placeholder="veya logo URL girin"
+                previewMaxHeight={56}
+              />
+              <ImageUploadField
+                label="Favicon"
+                value={form.faviconUrl}
+                onChange={(faviconUrl) => setForm({ ...form, faviconUrl })}
+                onUpload={(file) => onUpload(file, 'faviconUrl')}
+                placeholder="veya favicon URL girin"
+                previewMaxHeight={32}
+                accept="image/*,.ico"
+              />
             </div>
 
             <h4 className="site-settings-subtitle">Renk teması</h4>
             <p className="field-hint" style={{ marginBottom: 12 }}>
               Boş bırakırsanız varsayılan mor tema kullanılır.
             </p>
-            <div className="form-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
+            <div className="form-grid site-settings-theme-grid">
               <div className="field">
                 <label htmlFor="theme-primary-light">Açık tema ana rengi</label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div className="site-settings-color-input">
                   <input
                     type="color"
                     id="theme-primary-light"
                     value={form.themePrimaryLight}
                     onChange={(e) => setForm({ ...form, themePrimaryLight: e.target.value })}
-                    style={{ width: 44, height: 36, padding: 2, border: '1px solid #d1d5db', borderRadius: 6, cursor: 'pointer' }}
                   />
                   <input
                     value={form.themePrimaryLight}
                     onChange={(e) => setForm({ ...form, themePrimaryLight: e.target.value })}
                     placeholder="#8B5CF6"
-                    style={{ flex: 1 }}
                   />
                 </div>
               </div>
               <div className="field">
                 <label htmlFor="theme-primary-dark">Koyu tema ana rengi</label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div className="site-settings-color-input">
                   <input
                     type="color"
                     id="theme-primary-dark"
                     value={form.themePrimaryDark}
                     onChange={(e) => setForm({ ...form, themePrimaryDark: e.target.value })}
-                    style={{ width: 44, height: 36, padding: 2, border: '1px solid #d1d5db', borderRadius: 6, cursor: 'pointer' }}
                   />
                   <input
                     value={form.themePrimaryDark}
                     onChange={(e) => setForm({ ...form, themePrimaryDark: e.target.value })}
                     placeholder="#A78BFA"
-                    style={{ flex: 1 }}
                   />
                 </div>
               </div>
@@ -515,32 +591,32 @@ export default function SiteSettingsFormPage() {
               </div>
             </div>
 
-            {(form.themePrimaryLight || form.themePrimaryDark) && (
-              <div style={{ marginTop: 12, display: 'flex', gap: 12, alignItems: 'center' }}>
-                <span className="field-hint">Önizleme:</span>
-                {form.themePrimaryLight && (
-                  <span style={{
-                    display: 'inline-flex', alignItems: 'center', gap: 6,
-                    padding: '4px 12px', borderRadius: 6,
-                    background: form.themePrimaryLight, color: '#fff',
-                    fontSize: 13, fontWeight: 500,
-                  }}>
-                    Açık tema
+            {(form.themePrimaryLight || form.themePrimaryDark || form.logoUrl) && (
+              <div className="site-settings-theme-preview">
+                <div className="site-settings-theme-preview-bar" style={{ background: form.themePrimaryLight || '#8B5CF6' }}>
+                  {form.logoUrl ? (
+                    <img src={form.logoUrl} alt="" />
+                  ) : (
+                    <span>{form.siteName || 'Mağaza'}</span>
+                  )}
+                  <span className="site-settings-theme-preview-btn" style={{ background: form.themePrimaryDark || form.themePrimaryLight }}>
+                    Sepet
                   </span>
-                )}
-                {form.themePrimaryDark && (
-                  <span style={{
-                    display: 'inline-flex', alignItems: 'center', gap: 6,
-                    padding: '4px 12px', borderRadius: 6,
-                    background: form.themePrimaryDark, color: '#fff',
-                    fontSize: 13, fontWeight: 500,
-                  }}>
-                    Koyu tema
-                  </span>
-                )}
+                </div>
+                <div className="site-settings-theme-preview-swatches">
+                  {form.themePrimaryLight && (
+                    <span style={{ background: form.themePrimaryLight }}>Açık tema</span>
+                  )}
+                  {form.themePrimaryDark && (
+                    <span style={{ background: form.themePrimaryDark }}>Koyu tema</span>
+                  )}
+                </div>
               </div>
             )}
           </SiteSettingsSection>
+          )}
+
+          {activeSection === 'seo-genel' && (
           <SiteSettingsSection
             id="seo-genel"
             title="SEO (Genel)"
@@ -589,19 +665,18 @@ export default function SiteSettingsFormPage() {
               />
             </div>
 
-            <div className="field" style={{ maxWidth: 360 }}>
-              <label>Varsayılan OG görseli (sosyal paylaşım)</label>
-              {form.seoOgImageUrl && (
-                <img src={form.seoOgImageUrl} alt="OG önizleme" style={{ maxHeight: 80, marginBottom: 8, display: 'block', borderRadius: 8 }} />
-              )}
-              <label className="btn btn-secondary" style={{ cursor: 'pointer', width: 'fit-content' }}>
-                <IconUpload /> Görsel yükle
-                <input type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && onUpload(e.target.files[0], 'seoOgImageUrl')} />
-              </label>
-              <input value={form.seoOgImageUrl} onChange={(e) => setForm({ ...form, seoOgImageUrl: e.target.value })} placeholder="veya görsel URL" style={{ marginTop: 8 }} />
-            </div>
+            <ImageUploadField
+              label="Varsayılan OG görseli (sosyal paylaşım)"
+              value={form.seoOgImageUrl}
+              onChange={(seoOgImageUrl) => setForm({ ...form, seoOgImageUrl })}
+              onUpload={(file) => onUpload(file, 'seoOgImageUrl')}
+              placeholder="veya görsel URL"
+              previewMaxHeight={80}
+            />
           </SiteSettingsSection>
+          )}
 
+          {activeSection === 'navbar' && (
           <SiteSettingsSection
             id="navbar"
             title="Navbar"
@@ -614,12 +689,14 @@ export default function SiteSettingsFormPage() {
               onChange={(storefrontContent) => setForm((prev) => ({ ...prev, storefrontContent }))}
             />
           </SiteSettingsSection>
+          )}
 
+          {activeSection === 'anasayfa' && (
           <SiteSettingsSection
             id="anasayfa"
             title="Anasayfa"
             path="/"
-            description="Hero → güven bandı → kampanyalar → ürün rafları → bülten sırası mağazadaki anasayfa ile aynıdır. Örnekler: docs/STOREFRONT_CONTENT.md"
+            description="Hero → güven bandı → kampanyalar → ürün rafları → bülten sırası mağazadaki anasayfa ile aynıdır."
           >
             <StorefrontContentSection
               part="home"
@@ -632,13 +709,26 @@ export default function SiteSettingsFormPage() {
               onUpdate={updatePageSeo}
             />
           </SiteSettingsSection>
+          )}
 
+          {activeSection === 'magaza-sayfalari' && (
           <SiteSettingsSection
             id="magaza-sayfalari"
             title="Mağaza & Uygulama Sayfaları"
             path="/shop, /product, /login …"
-            description="Mağaza, ürün, kategori, giriş, hesap, sipariş ve sepet sayfalarındaki arayüz metinleri (JSON)."
+            description="Mağaza filtreleri ve sıralama aşağıdaki formdan; giriş, sepet vb. diğer sayfa metinleri JSON ile düzenlenir."
           >
+            <ShopFiltersSection
+              form={form.storefrontContent.shopSettings}
+              onChange={(shopSettings) =>
+                setForm((prev) => ({
+                  ...prev,
+                  storefrontContent: { ...prev.storefrontContent, shopSettings },
+                }))
+              }
+            />
+            <hr style={{ margin: '24px 0', border: 'none', borderTop: '1px solid var(--border, #e5e7eb)' }} />
+            <h4 className="site-settings-subtitle">Diğer sayfa metinleri (JSON)</h4>
             <AppPagesUiSection
               value={form.storefrontContent.appPagesJson}
               onChange={(appPagesJson) =>
@@ -648,13 +738,16 @@ export default function SiteSettingsFormPage() {
                 }))
               }
             />
+            <hr style={{ margin: '24px 0', border: 'none', borderTop: '1px solid var(--border, #e5e7eb)' }} />
             <PageSeoFields
               pages={form.pageSeo}
               pageKeys={['shop', 'login', 'register']}
               onUpdate={updatePageSeo}
             />
           </SiteSettingsSection>
+          )}
 
+          {activeSection === 'iletisim' && (
           <SiteSettingsSection
             id="iletisim"
             title="İletişim"
@@ -701,7 +794,9 @@ export default function SiteSettingsFormPage() {
               onUpdate={updatePageSeo}
             />
           </SiteSettingsSection>
+          )}
 
+          {activeSection === 'yasal' && (
           <SiteSettingsSection
             id="yasal"
             title="Yasal Sayfalar"
@@ -713,31 +808,31 @@ export default function SiteSettingsFormPage() {
               </>
             }
           >
-            <div
-              className="card site-settings-compliance"
-              style={{
-                marginBottom: 20,
-                padding: 16,
-                background: complianceStatus.completed === complianceStatus.total
-                  ? 'rgba(34, 197, 94, 0.08)'
-                  : 'rgba(234, 179, 8, 0.08)',
-                border: `1px solid ${complianceStatus.completed === complianceStatus.total ? 'rgba(34, 197, 94, 0.35)' : 'rgba(234, 179, 8, 0.35)'}`,
-              }}
-            >
-              <strong>
-                Ödeme uyumluluğu: {complianceStatus.completed}/{complianceStatus.total}
-              </strong>
-              <ul style={{ margin: '12px 0 0', paddingLeft: 20 }}>
+            <div className={`site-settings-compliance${complianceComplete ? ' complete' : ''}`}>
+              <div className="site-settings-compliance-header">
+                <strong>Ödeme uyumluluğu</strong>
+                <span className="site-settings-compliance-count">
+                  {complianceStatus.completed}/{complianceStatus.total}
+                </span>
+              </div>
+              <div className="site-settings-compliance-bar">
+                <div
+                  className="site-settings-compliance-fill"
+                  style={{ width: `${(complianceStatus.completed / complianceStatus.total) * 100}%` }}
+                />
+              </div>
+              <ul className="site-settings-compliance-list">
                 {complianceStatus.items.map((item) => (
-                  <li key={item.key} style={{ color: item.met ? '#15803d' : 'inherit' }}>
-                    {item.met ? '✓' : '○'} {item.label}
+                  <li key={item.key} className={item.met ? 'met' : ''}>
+                    <span className="site-settings-compliance-icon">{item.met ? '✓' : '○'}</span>
+                    {item.label}
                   </li>
                 ))}
               </ul>
             </div>
 
-            {LEGAL_PAGE_FIELDS.map((page) => (
-              <details key={page.slug} open className="card site-settings-details site-settings-legal-page">
+            {LEGAL_PAGE_FIELDS.map((page, index) => (
+              <details key={page.slug} open={index === 0} className="card site-settings-details site-settings-legal-page">
                 <summary>
                   {page.label} <code>{page.storePath}</code>
                 </summary>
@@ -776,13 +871,45 @@ export default function SiteSettingsFormPage() {
               </details>
             ))}
 
+            <details open className="card site-settings-details site-settings-legal-page">
+              <summary>
+                Bildirim izni metni <code>modal</code>
+              </summary>
+              <div className="site-settings-details-body">
+                <p className="field-hint" style={{ marginBottom: 12 }}>
+                  Kayıt ekranındaki pazarlama izni onay kutusunda açılan modal içeriği.
+                </p>
+                <div className="field">
+                  <label htmlFor="notification-consent-title">Başlık</label>
+                  <input
+                    id="notification-consent-title"
+                    value={form.notificationConsentTitle}
+                    onChange={(e) => setForm({ ...form, notificationConsentTitle: e.target.value })}
+                    placeholder="Bildirim İzni"
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="notification-consent-content">İçerik (HTML)</label>
+                  <textarea
+                    id="notification-consent-content"
+                    rows={8}
+                    value={form.notificationConsentContent}
+                    onChange={(e) => setForm({ ...form, notificationConsentContent: e.target.value })}
+                    placeholder="Ticari elektronik ileti onay metni"
+                  />
+                </div>
+              </div>
+            </details>
+
             <SiteUiCopySection
               part="legal"
               form={form.storefrontContent}
               onChange={(storefrontContent) => setForm((prev) => ({ ...prev, storefrontContent }))}
             />
           </SiteSettingsSection>
+          )}
 
+          {activeSection === 'sepet-odeme' && (
           <SiteSettingsSection
             id="sepet-odeme"
             title="Sepet & Ödeme"
@@ -800,26 +927,27 @@ export default function SiteSettingsFormPage() {
               onUpdate={updatePageSeo}
             />
 
-            <h4 className="site-settings-subtitle">iyzico ile Öde logosu</h4>
-            <div className="field" style={{ maxWidth: 360 }}>
-              {form.iyzicoPayLogoUrl && (
-                <img src={form.iyzicoPayLogoUrl} alt="iyzico ile Öde" style={{ maxHeight: 32, marginBottom: 8, display: 'block' }} />
-              )}
-              <label className="btn btn-secondary" style={{ cursor: 'pointer', width: 'fit-content' }}>
-                <IconUpload /> Yükle
-                <input type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && onUpload(e.target.files[0], 'iyzicoPayLogoUrl')} />
-              </label>
-              <input value={form.iyzicoPayLogoUrl} onChange={(e) => setForm({ ...form, iyzicoPayLogoUrl: e.target.value })} placeholder="iyzico logo URL" style={{ marginTop: 8 }} />
-              <small className="field-hint">
-                Resmi logoyu{' '}
-                <a href={IYZICO_LOGO_DOWNLOAD_URL} target="_blank" rel="noopener noreferrer">
-                  iyzico sitesinden
-                </a>{' '}
-                indirebilirsiniz.
-              </small>
-            </div>
+            <ImageUploadField
+              label="iyzico ile Öde logosu"
+              value={form.iyzicoPayLogoUrl}
+              onChange={(iyzicoPayLogoUrl) => setForm({ ...form, iyzicoPayLogoUrl })}
+              onUpload={(file) => onUpload(file, 'iyzicoPayLogoUrl')}
+              placeholder="iyzico logo URL"
+              previewMaxHeight={32}
+              hint={
+                <>
+                  Resmi logoyu{' '}
+                  <a href={IYZICO_LOGO_DOWNLOAD_URL} target="_blank" rel="noopener noreferrer">
+                    iyzico sitesinden
+                  </a>{' '}
+                  indirebilirsiniz.
+                </>
+              }
+            />
           </SiteSettingsSection>
+          )}
 
+          {activeSection === 'footer' && (
           <SiteSettingsSection
             id="footer"
             title="Footer"
@@ -852,7 +980,9 @@ export default function SiteSettingsFormPage() {
               </div>
             </div>
           </SiteSettingsSection>
+          )}
 
+          {activeSection === 'diger' && (
           <SiteSettingsSection
             id="diger"
             title="404 & Diğer"
@@ -865,6 +995,27 @@ export default function SiteSettingsFormPage() {
               onChange={(storefrontContent) => setForm((prev) => ({ ...prev, storefrontContent }))}
             />
           </SiteSettingsSection>
+          )}
+          </div>
+
+          <div className="site-settings-panel-nav">
+            <button
+              type="button"
+              className="btn btn-ghost"
+              disabled={!prevSection}
+              onClick={() => prevSection && goToSection(prevSection)}
+            >
+              ← Önceki bölüm
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              disabled={!nextSection}
+              onClick={() => nextSection && goToSection(nextSection)}
+            >
+              Sonraki bölüm →
+            </button>
+          </div>
 
           <div className="site-settings-form-actions">
             <button type="submit" className="btn btn-primary" disabled={saving}>
@@ -873,6 +1024,24 @@ export default function SiteSettingsFormPage() {
             <Link to="/site-settings" className="btn btn-ghost">İptal</Link>
           </div>
         </form>
+      </div>
+
+      <div className="site-settings-save-bar">
+        <span className="site-settings-save-bar-label">
+          {form.name || 'Yeni UI'}
+          {!isNew && form.code && <code>{form.code}</code>}
+        </span>
+        <div className="site-settings-save-bar-actions">
+          <Link to="/site-settings" className="btn btn-ghost btn-sm">İptal</Link>
+          <button
+            type="submit"
+            form="site-settings-form"
+            className="btn btn-primary btn-sm"
+            disabled={saving}
+          >
+            {saving ? 'Kaydediliyor…' : 'Kaydet'}
+          </button>
+        </div>
       </div>
     </>
   );

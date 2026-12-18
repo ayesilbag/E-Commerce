@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import PageLayout from "@/components/layout/PageLayout";
 import SocialLinks from "@/components/SocialLinks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,15 +26,17 @@ const Contact = () => {
   const ui = settings.storefrontContent?.contactPageUi;
 
   useEffect(() => {
-    if (location.hash === "#faq") {
+    if (location.hash !== "#faq") return;
+
+    const scrollToFaq = () => {
       const el = document.getElementById("faq");
       if (el) {
-        requestAnimationFrame(() => {
-          el.scrollIntoView({ behavior: "smooth", block: "start" });
-        });
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
       }
-    }
-  }, [location.hash]);
+    };
+
+    requestAnimationFrame(scrollToFaq);
+  }, [location.pathname, location.hash]);
 
   const hasSocialLinks = Object.values(settings.socialLinks ?? {}).some(Boolean);
   const hasContactInfo =
@@ -98,12 +99,10 @@ const Contact = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <Navbar />
-      <main className="flex-1">
+    <PageLayout>
         {hasMainSection && (
-        <section className="py-8 xs:py-12 sm:py-12 md:py-16 lg:py-16">
-          <div className="container-custom px-2 xs:px-4 sm:px-6">
+        <section className="page-section">
+          <div className="container-custom">
             <div className="grid grid-cols-1 md:grid-cols-12 gap-6 xs:gap-8 sm:gap-8 md:gap-10">
               {hasContactInfo && (
               <div className="md:col-span-5 lg:col-span-4">
@@ -409,9 +408,7 @@ const Contact = () => {
           </div>
         </section>
         )}
-      </main>
-      <Footer />
-    </div>
+    </PageLayout>
   );
 };
 

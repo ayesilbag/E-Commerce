@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import PageLayout from "@/components/layout/PageLayout";
 import { Button } from "@/components/ui/button";
 import {
   CheckCircle2,
@@ -18,6 +17,7 @@ import {
   redirectToIyzicoPayment,
 } from "@/services/payments.service";
 import { useCart } from "@/contexts/CartContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { findStatusLabel, uiLabel, useAppPagesUi } from "@/hooks/useAppPagesUi";
 
@@ -29,7 +29,9 @@ const PaymentResult = () => {
   const [searchParams] = useSearchParams();
   const { refreshCart } = useCart();
   const checkout = useAppPagesUi()?.checkout;
+  const track = useAppPagesUi()?.trackOrder;
   const global = useAppPagesUi()?.global;
+  const { isAuthenticated } = useAuth();
 
   const orderId = searchParams.get("orderId") || "";
 
@@ -208,16 +210,13 @@ const PaymentResult = () => {
   const header = renderStatusHeader();
   const canRetry =
     order && paymentStatus !== "Completed" && order.status === "Pending";
-  const canCancel = order?.status === "Pending";
+  const canCancel = isAuthenticated && order?.status === "Pending";
 
   const completedPaymentLabel = findStatusLabel(checkout?.paymentStatusLabels, "Completed");
 
   return (
-    <div className="min-h-screen flex flex-col bg-muted">
-      <Navbar />
-
-      <main className="flex-1 py-12 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-2xl mx-auto">
+    <PageLayout variant="muted">
+      <div className="content-narrow">
           <div className="bg-card rounded-lg shadow-sm overflow-hidden">
             <div className={`px-6 py-8 text-center ${header.bg}`}>
               {header.icon}
@@ -289,6 +288,28 @@ const PaymentResult = () => {
               </div>
             )}
 
+            {order && !isAuthenticated && order.orderNumber && (
+              <div className="px-6 py-4 border-t border-border bg-muted/40 text-sm space-y-2">
+                {uiLabel(checkout?.orderNumberLabel) && (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">{checkout!.orderNumberLabel}</span>
+                    <span className="font-semibold">{order.orderNumber}</span>
+                  </div>
+                )}
+                {uiLabel(track?.paymentResultTrackHint) && (
+                  <p className="text-xs text-muted-foreground">{track!.paymentResultTrackHint}</p>
+                )}
+                {uiLabel(track?.paymentResultTrackLink) && (
+                  <Link
+                    to="/track-order"
+                    className="inline-block text-primary text-sm font-medium hover:underline"
+                  >
+                    {track!.paymentResultTrackLink}
+                  </Link>
+                )}
+              </div>
+            )}
+
             {order && paymentStatus === "Failed" && uiLabel(checkout?.paymentResultFailedBanner) && (
               <div className="px-6 py-4 border-t bg-yellow-50 text-xs text-yellow-800">
                 {checkout!.paymentResultFailedBanner}
@@ -308,9 +329,14 @@ const PaymentResult = () => {
                     <ArrowRight className="w-4 h-4 ml-2" />
                   </Button>
                 )}
-                {uiLabel(checkout?.goToOrdersButton) && (
+                {isAuthenticated && uiLabel(checkout?.goToOrdersButton) && (
                   <Button onClick={() => navigate("/orders")} variant="outline" className="flex-1">
                     {checkout!.goToOrdersButton}
+                  </Button>
+                )}
+                {!isAuthenticated && uiLabel(track?.paymentResultTrackLink) && (
+                  <Button onClick={() => navigate("/track-order")} variant="outline" className="flex-1">
+                    {track!.paymentResultTrackLink}
                   </Button>
                 )}
               </>
@@ -321,12 +347,20 @@ const PaymentResult = () => {
                     {checkout!.continueShoppingButton}
                   </Button>
                 )}
-                {uiLabel(checkout?.goToOrdersButton) && (
+                {isAuthenticated && uiLabel(checkout?.goToOrdersButton) && (
                   <Button
                     onClick={() => navigate("/orders")}
                     className="flex-1 bg-primary hover:bg-primary/90 text-white"
                   >
                     {checkout!.goToOrdersButton}
+                  </Button>
+                )}
+                {!isAuthenticated && uiLabel(track?.paymentResultTrackLink) && (
+                  <Button
+                    onClick={() => navigate("/track-order")}
+                    className="flex-1 bg-primary hover:bg-primary/90 text-white"
+                  >
+                    {track!.paymentResultTrackLink}
                   </Button>
                 )}
                 {canCancel && uiLabel(checkout?.cancelOrderButton) && (
@@ -344,11 +378,8 @@ const PaymentResult = () => {
               </>
             )}
           </div>
-        </div>
-      </main>
-
-      <Footer />
-    </div>
+      </div>
+    </PageLayout>
   );
 };
 

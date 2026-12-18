@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
+import PageLayout from '@/components/layout/PageLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -164,10 +163,8 @@ const Addresses = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-muted/50">
-      <Navbar />
-      <main className="flex-1 py-8 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto">
+    <PageLayout variant="muted">
+      <div className="content-wide">
           <div className="flex items-center gap-4 mb-8">
             {uiLabel(checkout?.addressesBackNav) && (
               <Button
@@ -482,10 +479,8 @@ const Addresses = () => {
               </div>
             </div>
           </div>
-        </div>
-      </main>
-      <Footer />
-    </div>
+      </div>
+    </PageLayout>
   );
 };
 

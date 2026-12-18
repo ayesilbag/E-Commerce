@@ -206,6 +206,8 @@ internal static class SiteSettingsHelper
             Name = settings.Name,
             SiteName = settings.SiteName,
             Domain = settings.Domain,
+            LogoUrl = settings.LogoUrl,
+            ThemePrimaryLight = settings.ThemePrimaryLight,
             IsActive = settings.IsActive,
             IsDefault = settings.IsDefault,
             PaymentComplianceCompleted = status.Completed,

@@ -8,6 +8,7 @@ public class ShippingMethodDto
     public decimal Cost { get; set; }
     public int EstimatedDays { get; set; }
     public string? Provider { get; set; }
+    public bool IsActive { get; set; } = true;
 }
 
 public class CalculateShippingCostRequest

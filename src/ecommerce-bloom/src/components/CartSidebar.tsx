@@ -2,16 +2,24 @@ import { useCart } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
-import { Minus, Plus, ShoppingBag, Trash2, X, LogIn } from "lucide-react";
+import {
+  ArrowRight,
+  Minus,
+  Plus,
+  ShoppingBag,
+  Trash2,
+  X,
+  LogIn,
+} from "lucide-react";
 import {
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
-  SheetFooter,
-  SheetClose
+  SheetClose,
 } from "@/components/ui/sheet";
 import { getImageUrl } from "@/lib/product-utils";
+import { preventAutoFocusScroll } from "@/lib/focus-utils";
 import { uiLabel, useAppPagesUi } from "@/hooks/useAppPagesUi";
 
 interface CartSidebarProps {
@@ -28,163 +36,226 @@ const CartSidebar = ({ open, onClose }: CartSidebarProps) => {
   const closeLabel = uiLabel(global?.closeLabel);
 
   const titlePrefix = uiLabel(cart?.titlePrefix);
+  const subtotalLabel = uiLabel(cart?.subtotalLabel) ?? "Ara Toplam";
+  const shippingNote =
+    uiLabel(cart?.shippingNote) ?? "Kargo ve vergiler ödeme sırasında hesaplanır.";
+  const loginNote =
+    uiLabel(cart?.loginRequiredNote) ??
+    "Giriş yaparak siparişlerinizi takip edin ve bir sonraki alışverişinizde daha hızlı ödeme yapın.";
+  const guestButton = uiLabel(cart?.guestCheckoutButton) ?? "Üye Olmadan Devam Et";
+  const loginButton = uiLabel(cart?.loginAndContinueButton) ?? "Giriş Yap ve Devam Et";
+  const checkoutButton = uiLabel(cart?.checkoutButton) ?? "Ödemeye Geç";
+  const continueShopping = uiLabel(cart?.continueShoppingButton) ?? "Alışverişe Devam Et";
 
   return (
     <Sheet open={open} onOpenChange={onClose}>
-      <SheetContent className="w-full max-w-sm sm:max-w-md flex flex-col p-3 xs:p-4 md:p-6">
-        {titlePrefix && (
-        <SheetHeader className="space-y-0.5 pr-6">
-          <SheetTitle className="flex items-center gap-2 text-sm">
-            <ShoppingBag className="h-4 xs:h-5 md:h-5 w-4 xs:w-5 md:w-5" />
-            {titlePrefix} ({cartCount})
-          </SheetTitle>
-        </SheetHeader>
-        )}
-        <SheetClose className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none">
-          <X className="h-4 w-4" />
-          {closeLabel && <span className="sr-only">{closeLabel}</span>}
-        </SheetClose>
+      <SheetContent
+        className="flex h-full w-full flex-col gap-0 border-l-0 p-0 shadow-2xl sm:w-[400px] sm:max-w-[400px]"
+        onCloseAutoFocus={preventAutoFocusScroll}
+      >
+        {/* Header */}
+        <div className="shrink-0 border-b border-border/60 bg-background/95 px-5 pb-3 pt-4 backdrop-blur-sm">
+          {titlePrefix && (
+            <SheetHeader className="space-y-0 pr-10">
+              <SheetTitle className="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <ShoppingBag className="h-4 w-4" />
+                </span>
+                <span className="flex items-center gap-2">
+                  {titlePrefix}
+                  {cartCount > 0 && (
+                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground tabular-nums">
+                      {cartCount}
+                    </span>
+                  )}
+                </span>
+              </SheetTitle>
+            </SheetHeader>
+          )}
+          <SheetClose className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-muted/80 text-muted-foreground opacity-100 ring-offset-background transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2">
+            <X className="h-4 w-4" />
+            {closeLabel && <span className="sr-only">{closeLabel}</span>}
+          </SheetClose>
+        </div>
 
         {cartItems.length === 0 ? (
-          <div className="flex flex-col items-center justify-center flex-1 py-8 xs:py-10 md:py-12">
-            <ShoppingBag className="h-12 xs:h-14 md:h-16 w-12 xs:w-14 md:w-16 text-muted-foreground/50 mb-3 xs:mb-4 md:mb-4" />
+          <div className="flex flex-1 flex-col items-center justify-center px-6 py-16">
+            <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-2xl bg-muted/60">
+              <ShoppingBag className="h-9 w-9 text-muted-foreground/50" />
+            </div>
             {uiLabel(cart?.emptyTitle) && (
-              <p className="text-sm font-medium text-muted-foreground mb-1">{cart!.emptyTitle}</p>
+              <p className="mb-1 text-base font-semibold text-foreground">{cart!.emptyTitle}</p>
             )}
             {uiLabel(cart?.emptyDescription) && (
-              <p className="text-xs xs:text-sm md:text-sm text-muted-foreground text-center mb-4 xs:mb-6 md:mb-6">{cart!.emptyDescription}</p>
+              <p className="mb-8 max-w-[240px] text-center text-sm leading-relaxed text-muted-foreground">
+                {cart!.emptyDescription}
+              </p>
             )}
-            {uiLabel(cart?.continueShoppingButton) && (
             <SheetClose asChild>
               <Link to="/shop">
-                <Button variant="outline" className="text-sm h-9">{cart!.continueShoppingButton}</Button>
+                <Button className="btn-gradient gap-2 rounded-full px-6 shadow-md shadow-primary/20">
+                  {continueShopping}
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
               </Link>
             </SheetClose>
-            )}
           </div>
         ) : (
-          <>
-            <div className="flex-1 overflow-y-auto py-4 xs:py-6 md:py-6">
-              <div className="space-y-3 xs:space-y-4 md:space-y-4">
+          <div className="flex min-h-0 flex-1 flex-col">
+            {/* Cart items */}
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+              <div className="space-y-4">
                 {cartItems.map((item) => (
-                  <div key={item.product?.id} className="flex gap-2 xs:gap-3 md:gap-4 border-b pb-3 xs:pb-4 md:pb-4">
-                    <div className="h-20 xs:h-24 md:h-24 w-20 xs:w-24 md:w-24 flex-shrink-0 rounded-md border overflow-hidden">
+                  <article
+                    key={item.product?.id}
+                    className="flex gap-4 border-b border-border/50 pb-4 last:border-0 last:pb-0"
+                  >
+                    <Link
+                      to={`/product/${item.product?.id}`}
+                      onClick={onClose}
+                      className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-muted ring-1 ring-border/40"
+                    >
                       <img
                         src={getImageUrl(item.product?.image)}
-                        alt={item.product?.name || productFallback || ''}
+                        alt={item.product?.name || productFallback || ""}
                         className="h-full w-full object-cover object-center"
                       />
-                    </div>
-                    <div className="flex flex-1 flex-col">
-                      <div>
-                        <div className="flex justify-between text-xs font-medium gap-1">
-                          <h3>
-                            <Link to={`/product/${item.product?.id}`} onClick={onClose} className="hover:text-primary line-clamp-2">
-                              {item.product?.name || productFallback}
-                            </Link>
-                          </h3>
-                          <p className="flex-shrink-0">₺{((item.product?.price ?? 0) * item.quantity).toFixed(2)}</p>
-                        </div>
-                        {item.product?.description && (
-                        <p className="mt-0.5 xs:mt-1 md:mt-1 text-xs text-muted-foreground line-clamp-1">
-                          {item.product.description}
+                    </Link>
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <div className="flex items-start justify-between gap-3">
+                        <h3 className="min-w-0 flex-1 text-[15px] font-medium leading-snug">
+                          <Link
+                            to={`/product/${item.product?.id}`}
+                            onClick={onClose}
+                            className="line-clamp-2 text-foreground transition-colors hover:text-primary"
+                          >
+                            {item.product?.name || productFallback}
+                          </Link>
+                        </h3>
+                        <p className="shrink-0 text-[15px] font-semibold tabular-nums text-foreground">
+                          ₺{((item.product?.price ?? 0) * item.quantity).toFixed(2)}
                         </p>
-                        )}
                       </div>
-                      <div className="flex flex-1 items-end justify-between mt-1 xs:mt-2 md:mt-2">
-                        <div className="flex items-center">
+
+                      {(item.product?.price ?? 0) > 0 && item.quantity > 1 && (
+                        <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+                          ₺{(item.product?.price ?? 0).toFixed(2)} × {item.quantity}
+                        </p>
+                      )}
+
+                      <div className="mt-2 flex items-center justify-between">
+                        <div className="inline-flex items-center rounded-lg border border-border/60 bg-background">
                           <Button
-                            variant="outline"
+                            variant="ghost"
                             size="icon"
-                            className="h-6 w-6 xs:h-7 xs:w-7 md:h-7 md:w-7"
-                            onClick={() => item.product?.id && updateQuantity(item.product.id, item.quantity - 1)}
+                            className="h-8 w-8 rounded-none rounded-l-lg hover:bg-muted"
+                            onClick={() =>
+                              item.product?.id && updateQuantity(item.product.id, item.quantity - 1)
+                            }
                             disabled={item.quantity <= 1}
                           >
-                            <Minus className="h-2.5 xs:h-3 md:h-3 w-2.5 xs:w-3 md:w-3" />
+                            <Minus className="h-3.5 w-3.5" />
                           </Button>
-                          <span className="mx-1.5 xs:mx-2 md:mx-2 w-6 xs:w-8 md:w-8 text-center text-xs xs:text-sm md:text-sm">{item.quantity}</span>
+                          <span className="min-w-[2rem] px-1 text-center text-sm font-medium tabular-nums">
+                            {item.quantity}
+                          </span>
                           <Button
-                            variant="outline"
+                            variant="ghost"
                             size="icon"
-                            className="h-6 w-6 xs:h-7 xs:w-7 md:h-7 md:w-7"
-                            onClick={() => item.product?.id && updateQuantity(item.product.id, item.quantity + 1)}
+                            className="h-8 w-8 rounded-none rounded-r-lg hover:bg-muted"
+                            onClick={() =>
+                              item.product?.id && updateQuantity(item.product.id, item.quantity + 1)
+                            }
                           >
-                            <Plus className="h-2.5 xs:h-3 md:h-3 w-2.5 xs:w-3 md:w-3" />
+                            <Plus className="h-3.5 w-3.5" />
                           </Button>
                         </div>
                         <Button
                           variant="ghost"
-                          size="sm"
+                          size="icon"
                           onClick={() => item.product?.id && removeFromCart(item.product.id)}
-                          className="text-red-500 hover:text-red-600 hover:bg-red-50 h-6 w-6 xs:h-7 xs:w-7 md:h-8 md:w-8 p-0"
+                          className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                          aria-label="Remove"
                         >
-                          <Trash2 className="h-3 xs:h-3.5 md:h-4 w-3 xs:w-3.5 md:w-4" />
+                          <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
                     </div>
-                  </div>
+                  </article>
                 ))}
               </div>
             </div>
 
-            <SheetFooter className="border-t pt-3 xs:pt-4 md:pt-4">
-              <div className="w-full space-y-2 xs:space-y-3 md:space-y-3">
-                {uiLabel(cart?.subtotalLabel) && (
-                <div className="flex justify-between text-sm font-medium">
-                  <p>{cart!.subtotalLabel}</p>
-                  <p>₺{cartTotal.toFixed(2)}</p>
+            {/* Footer */}
+            <div className="shrink-0 border-t border-border/60 bg-background px-5 py-3">
+              <div className="mb-2.5 flex items-end justify-between gap-4">
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground">{subtotalLabel}</p>
+                  <p className="text-xl font-bold tabular-nums tracking-tight text-foreground">
+                    ₺{cartTotal.toFixed(2)}
+                  </p>
                 </div>
-                )}
-                {uiLabel(cart?.shippingNote) && (
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  {cart!.shippingNote}
+                <p className="max-w-[52%] text-right text-[11px] leading-snug text-muted-foreground">
+                  {shippingNote}
                 </p>
-                )}
-                <div className="pt-2 xs:pt-3 md:pt-3">
+              </div>
+
+              <div className="space-y-2">
                   {isAuthenticated ? (
-                    uiLabel(cart?.checkoutButton) && (
                     <SheetClose asChild>
-                      <Link to="/order">
-                        <Button className="w-full bg-primary text-primary-foreground h-9 text-sm">
-                          {cart!.checkoutButton}
+                      <Link to="/order" className="block">
+                        <Button
+                          size="lg"
+                          className="btn-gradient h-11 w-full rounded-xl text-sm font-semibold shadow-lg shadow-primary/25 transition-all hover:shadow-xl hover:shadow-primary/30"
+                        >
+                          {checkoutButton}
+                          <ArrowRight className="h-4 w-4" />
                         </Button>
                       </Link>
                     </SheetClose>
-                    )
                   ) : (
-                    (uiLabel(cart?.loginRequiredNote) || uiLabel(cart?.loginAndContinueButton)) && (
-                    <div className="space-y-2">
-                      {uiLabel(cart?.loginRequiredNote) && (
-                      <p className="text-xs text-center text-muted-foreground">
-                        {cart!.loginRequiredNote}
-                      </p>
-                      )}
-                      {uiLabel(cart?.loginAndContinueButton) && (
+                    <>
+                      <p className="text-xs leading-relaxed text-muted-foreground">{loginNote}</p>
+
                       <SheetClose asChild>
-                        <Link to="/login" state={{ from: "/order" }}>
-                          <Button className="w-full bg-primary text-primary-foreground h-9 text-sm gap-2">
-                            <LogIn size={14} />
-                            {cart!.loginAndContinueButton}
+                        <Link to="/login" state={{ from: "/order" }} className="block">
+                          <Button
+                            size="lg"
+                            className="btn-gradient h-11 w-full rounded-xl text-sm font-semibold shadow-lg shadow-primary/25 transition-all hover:shadow-xl hover:shadow-primary/30"
+                          >
+                            <LogIn className="h-4 w-4" />
+                            {loginButton}
                           </Button>
                         </Link>
                       </SheetClose>
-                      )}
-                    </div>
-                    )
+
+                      <div className="relative py-0.5">
+                        <div className="absolute inset-0 flex items-center">
+                          <span className="w-full border-t border-border/60" />
+                        </div>
+                        <div className="relative flex justify-center">
+                          <span className="bg-background px-3 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                            veya
+                          </span>
+                        </div>
+                      </div>
+
+                      <SheetClose asChild>
+                        <Link to="/order" className="block">
+                          <Button
+                            variant="ghost"
+                            size="lg"
+                            className="h-9 w-full rounded-xl text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+                          >
+                            {guestButton}
+                          </Button>
+                        </Link>
+                      </SheetClose>
+                    </>
                   )}
-                </div>
-                {uiLabel(cart?.continueShoppingButton) && (
-                <div className="flex justify-center">
-                  <SheetClose asChild>
-                    <Link to="/shop" className="text-xs xs:text-sm md:text-sm font-medium text-primary hover:text-foreground">
-                      {cart!.continueShoppingButton}
-                    </Link>
-                  </SheetClose>
-                </div>
-                )}
               </div>
-            </SheetFooter>
-          </>
+            </div>
+          </div>
         )}
       </SheetContent>
     </Sheet>

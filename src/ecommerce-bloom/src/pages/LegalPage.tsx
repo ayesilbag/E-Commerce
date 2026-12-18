@@ -2,8 +2,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { Mail, Phone } from 'lucide-react';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
+import PageLayout from '@/components/layout/PageLayout';
 import { Button } from '@/components/ui/button';
 import { useSiteSettings } from '@/contexts/SiteSettingsContext';
 import { getLegalPage, UI_CODE } from '@/services/site-settings.service';
@@ -42,10 +41,8 @@ const LegalPage = ({ slug }: LegalPageProps) => {
   const primaryPhone = settings.phones[0];
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
-      <Navbar />
-
-      <main className="flex-1 container-custom px-4 sm:px-6 py-8 md:py-12">
+    <PageLayout>
+      <div className="container-custom page-section">
         {isLoading && !content && (
           <div className="max-w-4xl mx-auto space-y-4 animate-pulse">
             <div className="h-12 bg-muted rounded-lg w-1/3" />
@@ -156,10 +153,8 @@ const LegalPage = ({ slug }: LegalPageProps) => {
             )}
           </div>
         )}
-      </main>
-
-      <Footer />
-    </div>
+      </div>
+    </PageLayout>
   );
 };
 

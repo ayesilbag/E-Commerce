@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "npm run build:tedarikdukkani",
+    "build:tedarikdukkani": "vite build --mode tedarikdukkani --outDir dist/tedarikdukkani",
+    "build:bizdenalbizdensat": "vite build --mode bizdenalbizdensat --outDir dist/bizdenalbizdensat",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "preview": "vite preview"

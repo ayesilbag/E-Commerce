@@ -10,6 +10,7 @@ public static class SiteLegalPages
     public const string PrivacyPolicySlug = "gizlilik";
     public const string DistanceSellingSlug = "mesafeli-satis";
     public const string PreInformationSlug = "on-bilgilendirme-formu";
+    public const string KvkkSlug = "kisisel-verilerin-korunmasi";
 
     private static readonly IReadOnlyDictionary<string, (Func<SiteSettings, string?> GetTitle, Func<SiteSettings, string?> GetContent)> Definitions =
         new Dictionary<string, (Func<SiteSettings, string?>, Func<SiteSettings, string?>)>(StringComparer.OrdinalIgnoreCase)
@@ -19,6 +20,7 @@ public static class SiteLegalPages
             [PrivacyPolicySlug] = (s => s.PrivacyPolicyPageTitle, s => s.PrivacyPolicyPageContent),
             [DistanceSellingSlug] = (s => s.DistanceSellingAgreementPageTitle, s => s.DistanceSellingAgreementPageContent),
             [PreInformationSlug] = (s => s.PreInformationFormPageTitle, s => s.PreInformationFormPageContent),
+            [KvkkSlug] = (s => s.KvkkPageTitle, s => s.KvkkPageContent),
         };
 
     public static bool TryGetDefinition(string slug, out Func<SiteSettings, string?> getTitle, out Func<SiteSettings, string?> getContent)

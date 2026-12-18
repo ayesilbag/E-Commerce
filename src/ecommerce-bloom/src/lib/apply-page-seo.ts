@@ -10,6 +10,7 @@ const PAGE_PATHS: Record<string, string> = {
   'delivery-returns': '/delivery-returns',
   privacy: '/privacy',
   'distance-selling': '/distance-selling',
+  kvkk: '/kvkk',
   login: '/login',
   register: '/register',
   checkout: '/checkout',

@@ -25,6 +25,7 @@ import OrderPayment from "./pages/OrderPayment";
 import Orders from "./pages/Orders";
 import Addresses from "./pages/Addresses";
 import PaymentMethods from "./pages/PaymentMethods";
+import TrackOrder from "./pages/TrackOrder";
 import Wishlist from "./pages/Wishlist";
 import { CartProvider } from "./contexts/CartContext";
 import { WishlistProvider } from "./contexts/WishlistContext";
@@ -34,6 +35,8 @@ import { SiteSettingsProvider } from "./contexts/SiteSettingsContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import LegalPage from "./pages/LegalPage";
 import PageSeoManager from "./components/PageSeoManager";
+import ScrollRestoration from "./components/ScrollRestoration";
+import CookieConsentBanner from "./components/CookieConsentBanner";
 import { LEGAL_PAGE_ROUTES, LEGACY_LEGAL_REDIRECTS } from "./constants/legal-pages";
 import { UI_CODE } from "./services/site-settings.service";
 
@@ -62,13 +65,15 @@ const App = () => (
     <TooltipProvider>
       <SiteSettingsProvider>
       <AuthProvider>
+        <BrowserRouter>
         <CartProvider>
           <WishlistProvider>
             <AddressProvider>
             <Toaster />
             <Sonner />
-            <BrowserRouter>
               <PageSeoManager />
+              <ScrollRestoration />
+              <CookieConsentBanner />
               <Routes>
                 <Route path="/" element={<Index />} />
                 <Route path="/shop" element={<Shop />} />
@@ -91,14 +96,7 @@ const App = () => (
                 <Route path="/cookies" element={<Navigate to="/privacy" replace />} />
                 <Route path="/account/orders" element={<Navigate to="/orders" replace />} />
                 <Route path="/account/wishlist" element={<Navigate to="/wishlist" replace />} />
-                <Route
-                  path="/track-order"
-                  element={
-                    <ProtectedRoute>
-                      <Navigate to="/orders" replace />
-                    </ProtectedRoute>
-                  }
-                />
+                <Route path="/track-order" element={<TrackOrder />} />
                 <Route path="/product/:id" element={<ProductDetail />} />
                 <Route path="/categories" element={<CategoryPage />} />
                 <Route path="/category/:categoryName" element={<CategoryPage />} />
@@ -106,27 +104,27 @@ const App = () => (
                 <Route path="/register" element={<Register />} />
                 <Route path="/forgot-password" element={<ForgotPassword />} />
                 <Route path="/reset-password" element={<ResetPassword />} />
-                <Route path="/payment/result" element={<ProtectedRoute><PaymentResult /></ProtectedRoute>} />
+                <Route path="/payment/result" element={<PaymentResult />} />
                 <Route path="/iyzico/return" element={<IyzicoReturnRedirect />} />
                 <Route path="/wishlist" element={<Wishlist />} />
 
                 {/* Protected Routes */}
                 <Route path="/checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
-                <Route path="/order" element={<ProtectedRoute><Order /></ProtectedRoute>} />
-                <Route path="/order/payment" element={<ProtectedRoute><OrderPayment /></ProtectedRoute>} />
+                <Route path="/order" element={<Order />} />
+                <Route path="/order/payment" element={<OrderPayment />} />
                 <Route path="/account/*" element={<ProtectedRoute><Account /></ProtectedRoute>} />
                 <Route path="/orders" element={<ProtectedRoute><Orders /></ProtectedRoute>} />
-                <Route path="/order/:id" element={<ProtectedRoute><OrderDetail /></ProtectedRoute>} />
+                <Route path="/order/:id" element={<OrderDetail />} />
                 <Route path="/addresses" element={<ProtectedRoute><Addresses /></ProtectedRoute>} />
                 <Route path="/payment-methods" element={<ProtectedRoute><PaymentMethods /></ProtectedRoute>} />
 
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
               </Routes>
-            </BrowserRouter>
           </AddressProvider>
           </WishlistProvider>
         </CartProvider>
+        </BrowserRouter>
       </AuthProvider>
       </SiteSettingsProvider>
     </TooltipProvider>

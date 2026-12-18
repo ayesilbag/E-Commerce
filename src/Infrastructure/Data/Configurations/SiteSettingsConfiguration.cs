@@ -33,6 +33,10 @@ public class SiteSettingsConfiguration : IEntityTypeConfiguration<SiteSettings>
         builder.Property(x => x.DistanceSellingAgreementPageContent);
         builder.Property(x => x.PreInformationFormPageTitle).HasMaxLength(200);
         builder.Property(x => x.PreInformationFormPageContent);
+        builder.Property(x => x.KvkkPageTitle).HasMaxLength(200);
+        builder.Property(x => x.KvkkPageContent);
+        builder.Property(x => x.NotificationConsentTitle).HasMaxLength(200);
+        builder.Property(x => x.NotificationConsentContent);
         builder.Property(x => x.IyzicoPayLogoUrl).HasMaxLength(500);
         builder.Property(x => x.ThemePrimaryLight).HasMaxLength(20);
         builder.Property(x => x.ThemePrimaryDark).HasMaxLength(20);

@@ -1,5 +1,4 @@
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import PageLayout from "@/components/layout/PageLayout";
 import ProductCard from "@/components/ProductCard";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { Heart, Trash2, ShoppingBag } from "lucide-react";
@@ -41,10 +40,9 @@ const Wishlist = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <Navbar />
-      <main className="flex-1">
-        <div className="container-custom px-4 py-8 md:py-16">
+    <PageLayout>
+      <section className="page-section">
+        <div className="container-custom">
           <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
             <div>
               {pageTitle && (
@@ -112,9 +110,8 @@ const Wishlist = () => {
             </div>
           )}
         </div>
-      </main>
-      <Footer />
-    </div>
+      </section>
+    </PageLayout>
   );
 };
 

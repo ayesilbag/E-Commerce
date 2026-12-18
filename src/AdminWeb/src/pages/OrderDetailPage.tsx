@@ -1,12 +1,12 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import PageHeader from '../components/PageHeader';
-
-const statusOptions = ['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
+import { ORDER_STATUSES } from '../constants/order-status';
 
 export default function OrderDetailPage() {
   const { orderId } = useParams();
+  const navigate = useNavigate();
   const [order, setOrder] = useState<Record<string, unknown> | null>(null);
   const [status, setStatus] = useState('');
   const [tracking, setTracking] = useState('');
@@ -35,7 +35,7 @@ export default function OrderDetailPage() {
         method: 'PATCH',
         body: JSON.stringify({ status, trackingNumber: tracking }),
       });
-      load();
+      navigate('/orders');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Güncelleme başarısız');
     } finally {
@@ -133,7 +133,7 @@ export default function OrderDetailPage() {
               ))}
             </ul>
             <p className="muted" style={{ fontSize: '0.85rem' }}>
-              Ödeme gelince durumu <strong>Confirmed</strong> yapın.
+              Ödeme gelince durumu <strong>Onaylandı</strong> yapın.
             </p>
           </div>
         )}
@@ -143,9 +143,9 @@ export default function OrderDetailPage() {
           <div className="field">
             <label htmlFor="status">Durum</label>
             <select id="status" value={status} onChange={(e) => setStatus(e.target.value)}>
-              {statusOptions.map((s) => (
-                <option key={s} value={s}>
-                  {s}
+              {ORDER_STATUSES.map((s) => (
+                <option key={s.value} value={s.value}>
+                  {s.label}
                 </option>
               ))}
             </select>

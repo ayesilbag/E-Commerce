@@ -7,8 +7,14 @@ export interface LoginRequest {
 }
 
 export interface RegisterRequest {
+  firstName: string;
+  lastName: string;
   email: string;
   password: string;
+  confirmPassword: string;
+  kvkkAccepted: boolean;
+  marketingConsent?: boolean;
+  turnstileToken?: string | null;
 }
 
 export interface RefreshRequest {
@@ -126,6 +132,10 @@ export interface ProductsFilterParams {
   sort?: string;
   color?: string;
   size?: string;
+  tag?: string;
+  fit?: string;
+  material?: string;
+  season?: string;
 }
 
 // ============== Category Types ==============
@@ -466,6 +476,10 @@ export interface PaymentCompliance {
   privacyPolicyPageContent?: string | null;
   distanceSellingAgreementPageTitle?: string | null;
   distanceSellingAgreementPageContent?: string | null;
+  kvkkPageTitle?: string | null;
+  kvkkPageContent?: string | null;
+  notificationConsentTitle?: string | null;
+  notificationConsentContent?: string | null;
   iyzicoPayLogoUrl?: string | null;
 }
 
@@ -544,6 +558,10 @@ export interface HomeProductRow {
   viewAllHref: string;
   sort: string;
   limit: number;
+}
+
+export interface HomeProductRowWithProducts extends HomeProductRow {
+  products: Product[];
 }
 
 export interface NewsletterSectionContent {
@@ -687,6 +705,7 @@ export interface NavbarUiContent {
   greetingPrefix?: string | null;
   guestNameFallback?: string | null;
   primaryLinks: FooterLink[];
+  utilityLinks?: FooterLink[];
 }
 
 export * from './app-pages-ui';

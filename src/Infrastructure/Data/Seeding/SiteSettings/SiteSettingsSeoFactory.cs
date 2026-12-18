@@ -30,6 +30,7 @@ internal static class SiteSettingsSeoFactory
                 Page("delivery-returns", "Teslimat ve İade", "/delivery-returns", $"Teslimat ve İade | {siteLabel}", null),
                 Page("privacy", "Gizlilik", "/privacy", $"Gizlilik Sözleşmesi | {siteLabel}", null),
                 Page("distance-selling", "Mesafeli Satış", "/distance-selling", $"Mesafeli Satış Sözleşmesi | {siteLabel}", null),
+                Page("kvkk", "KVKK", "/kvkk", $"Kişisel Verilerin Korunması | {siteLabel}", null),
                 Page("login", "Giriş", "/login", $"Giriş | {siteLabel}", null),
                 Page("register", "Kayıt", "/register", $"Kayıt Ol | {siteLabel}", null),
                 Page("checkout", "Ödeme", "/checkout", $"Ödeme | {siteLabel}", null),

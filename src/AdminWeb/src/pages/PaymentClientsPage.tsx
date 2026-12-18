@@ -47,6 +47,7 @@ const emptyForm = {
 
 export default function PaymentClientsPage() {
   const [items, setItems] = useState<PaymentClient[]>([]);
+  const [showForm, setShowForm] = useState(false);
   const [globalSettings, setGlobalSettings] = useState<PaymentSettings>({ defaultCurrency: 'TRY' });
   const [globalForm, setGlobalForm] = useState({ callbackBaseUrl: '', defaultCurrency: 'TRY' });
   const [form, setForm] = useState(emptyForm);
@@ -83,6 +84,12 @@ export default function PaymentClientsPage() {
       currency: globalForm.defaultCurrency,
     });
     setEditingId(null);
+    setError('');
+  };
+
+  const backToList = () => {
+    resetForm();
+    setShowForm(false);
   };
 
   const onSaveGlobal = async (e: FormEvent) => {
@@ -135,6 +142,7 @@ export default function PaymentClientsPage() {
 
       resetForm();
       await load();
+      setShowForm(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Hata');
     }
@@ -158,6 +166,7 @@ export default function PaymentClientsPage() {
       successRedirectUrl: item.successRedirectUrl ?? '',
       failureRedirectUrl: item.failureRedirectUrl ?? '',
     });
+    setShowForm(true);
   };
 
   const remove = async (id: string) => {
@@ -218,8 +227,22 @@ export default function PaymentClientsPage() {
         </form>
       </div>
 
-      <div className="form-layout" style={{ gridTemplateColumns: '400px 1fr' }}>
-        <div className="card">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', gap: '1rem', flexWrap: 'wrap' }}>
+        <h3 className="card-title" style={{ margin: 0 }}>Ödeme istemcileri</h3>
+        {showForm ? (
+          <button type="button" className="btn btn-secondary" onClick={backToList}>
+            ← Listeye dön
+          </button>
+        ) : (
+          <button type="button" className="btn btn-primary" onClick={() => setShowForm(true)}>
+            <IconPlus size={18} />
+            Yeni istemci
+          </button>
+        )}
+      </div>
+
+      {showForm ? (
+        <div className="card" style={{ maxWidth: 520 }}>
           <h3 className="card-title">{editingId ? 'İstemciyi düzenle' : 'Yeni ödeme istemcisi'}</h3>
           <form className="form-grid" onSubmit={onSubmit}>
             <div className="field">
@@ -339,15 +362,13 @@ export default function PaymentClientsPage() {
                 <IconPlus size={18} />
                 {editingId ? 'Güncelle' : 'Ekle'}
               </button>
-              {editingId && (
-                <button type="button" className="btn btn-secondary" onClick={resetForm}>
-                  İptal
-                </button>
-              )}
+              <button type="button" className="btn btn-secondary" onClick={backToList}>
+                İptal
+              </button>
             </div>
           </form>
         </div>
-
+      ) : (
         <div className="card card-flush">
           {loading ? (
             <div className="loading-state">
@@ -361,6 +382,9 @@ export default function PaymentClientsPage() {
               </div>
               <h3>Ödeme istemcisi yok</h3>
               <p>Önce genel ayarları kaydedin, ardından istemci ekleyin.</p>
+              <button type="button" className="btn btn-primary" onClick={() => setShowForm(true)}>
+                İstemci ekle
+              </button>
             </div>
           ) : (
             <div className="table-wrap">
@@ -372,7 +396,7 @@ export default function PaymentClientsPage() {
                     <th>Tenant</th>
                     <th>Ortam</th>
                     <th>Durum</th>
-                    <th></th>
+                    <th className="table-actions-col" aria-label="İşlemler" />
                   </tr>
                 </thead>
                 <tbody>
@@ -399,13 +423,15 @@ export default function PaymentClientsPage() {
                           {c.isActive ? 'Aktif' : 'Pasif'}
                         </span>
                       </td>
-                      <td style={{ whiteSpace: 'nowrap' }}>
-                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => startEdit(c)}>
-                          Düzenle
-                        </button>{' '}
-                        <button type="button" className="btn btn-danger btn-sm" onClick={() => remove(c.id)}>
-                          Sil
-                        </button>
+                      <td className="table-actions-col">
+                        <div className="actions">
+                          <button type="button" className="btn btn-secondary btn-sm" onClick={() => startEdit(c)}>
+                            Düzenle
+                          </button>
+                          <button type="button" className="btn btn-danger btn-sm" onClick={() => remove(c.id)}>
+                            Sil
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -414,7 +440,7 @@ export default function PaymentClientsPage() {
             </div>
           )}
         </div>
-      </div>
+      )}
     </>
   );
 }

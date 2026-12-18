@@ -75,7 +75,26 @@ export default function SiteUiCopySection({ part, form, onChange }: Props) {
           <input value={ui.navbarGuestNameFallback} onChange={(e) => setUi(patchUi(ui, { navbarGuestNameFallback: e.target.value }))} />
         </div>
       </div>
-      <p className="field-hint" style={{ marginBottom: 8 }}>Ana menü linkleri (masaüstü + mobil)</p>
+      <p className="field-hint" style={{ marginBottom: 8 }}>
+        Üst yardımcı çubuk linkleri (Hakkımızda, Yardım & Destek vb. — ana menüde değil)
+      </p>
+      {ui.navbarUtilityLinks.map((link, index) => (
+        <div key={`utility-${index}`} className="form-grid card" style={{ gridTemplateColumns: '1fr 1fr auto', marginBottom: 8, padding: 12, alignItems: 'end' }}>
+          <div className="field">
+            <label>Metin</label>
+            <input value={link.label} onChange={(e) => setUi(patchUi(ui, { navbarUtilityLinks: patchUiList(ui.navbarUtilityLinks, index, { label: e.target.value }) }))} />
+          </div>
+          <div className="field">
+            <label>Link</label>
+            <input value={link.href} onChange={(e) => setUi(patchUi(ui, { navbarUtilityLinks: patchUiList(ui.navbarUtilityLinks, index, { href: e.target.value }) }))} />
+          </div>
+          <button type="button" className="btn btn-ghost" onClick={() => setUi(patchUi(ui, { navbarUtilityLinks: ui.navbarUtilityLinks.filter((_, i) => i !== index) }))}>Sil</button>
+        </div>
+      ))}
+      <button type="button" className="btn btn-secondary" style={{ marginBottom: 16 }} onClick={() => setUi(patchUi(ui, { navbarUtilityLinks: [...ui.navbarUtilityLinks, emptyFooterLink()] }))}>
+        + Üst çubuk linki ekle
+      </button>
+      <p className="field-hint" style={{ marginBottom: 8 }}>Alt menü linkleri (Mağaza, kampanyalar — alışveriş odaklı)</p>
       {ui.navbarPrimaryLinks.map((link, index) => (
         <div key={index} className="form-grid card" style={{ gridTemplateColumns: '1fr 1fr auto', marginBottom: 8, padding: 12, alignItems: 'end' }}>
           <div className="field">
