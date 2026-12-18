@@ -59,28 +59,37 @@ jobs:
       - name: Deploy WebServer
         shell: pwsh
         env:
+          DEPLOY_SERVER: ${{ secrets.WEBSERVER_FTP_SERVER }}
+          DEPLOY_USERNAME: ${{ secrets.WEBSERVER_FTP_USERNAME }}
           DEPLOY_PASSWORD: ${{ secrets.WEBSERVER_FTP_PASSWORD }}
         run: |
-          $server = "${{ secrets.WEBSERVER_FTP_SERVER }}".Trim()
-          $server = $server -replace '^https?://', ''
+          $server = $env:DEPLOY_SERVER.Trim() -replace '^https?://', ''
           $server = $server.TrimEnd('/')
-          dotnet publish src/WebServer/WebServer.csproj `
-            -c Release `
-            -r win-x64 `
-            --self-contained false `
-            /p:DebugType=none `
-            /p:DebugSymbols=false `
-            /p:WebPublishMethod=MSDeploy `
-            /p:MSDeployServiceURL="https://${server}:8172/msdeploy.axd" `
-            /p:DeployIisAppPath=e-commerce.digitalep.net `
-            /p:UserName="${{ secrets.WEBSERVER_FTP_USERNAME }}" `
-            /p:Password="$env:DEPLOY_PASSWORD" `
-            /p:AllowUntrustedCertificate=true `
-            /p:SkipExtraFilesOnServer=true `
-            /p:MSDeployPublishMethod=WMSVC `
-            /p:EnableMsDeployAppOffline=true `
-            /p:EnableMSDeployBackup=true `
-            /p:ExcludeFilesFromDeployment="appsettings.json;appsettings.Development.json;appsettings.Production.json"
+          $publishArgs = @(
+            'publish'
+            'src/WebServer/WebServer.csproj'
+            '-c'
+            'Release'
+            '-r'
+            'win-x64'
+            '--self-contained'
+            'false'
+            '/p:DebugType=none'
+            '/p:DebugSymbols=false'
+            '/p:WebPublishMethod=MSDeploy'
+            "/p:MSDeployServiceURL=https://${server}:8172/msdeploy.axd"
+            '/p:DeployIisAppPath=e-commerce.digitalep.net'
+            "/p:UserName=$env:DEPLOY_USERNAME"
+            "/p:Password=$env:DEPLOY_PASSWORD"
+            '/p:AllowUntrustedCertificate=true'
+            '/p:SkipExtraFilesOnServer=true'
+            '/p:MSDeployPublishMethod=WMSVC'
+            '/p:EnableMsDeployAppOffline=true'
+            '/p:EnableMSDeployBackup=true'
+            '/p:ExcludeFilesFromDeployment=appsettings.json%3Bappsettings.Development.json%3Bappsettings.Production.json'
+          )
+          & dotnet @publishArgs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   storefronts:
     name: Build storefronts
