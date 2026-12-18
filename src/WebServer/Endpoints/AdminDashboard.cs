@@ -12,7 +12,6 @@ public class AdminDashboard : EndpointGroupBase
     {
         var group = app.MapGroup("/api/admin/dashboard")
             .WithTags("Admin")
-            .WithOpenApi()
             .RequireAuthorization(Policies.Admin);
 
         group.MapGet("/", GetStatsAsync);

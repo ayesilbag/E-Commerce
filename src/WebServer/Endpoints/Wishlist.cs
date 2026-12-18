@@ -14,7 +14,6 @@ public class Wishlist : EndpointGroupBase
     {
         var group = app.MapGroup("/api/wishlist")
             .WithTags("Wishlist")
-            .WithOpenApi()
             .RequireAuthorization();
 
         group.MapGet("/", GetWishlistAsync);

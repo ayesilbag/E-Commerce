@@ -10,8 +10,7 @@ public class Categories : EndpointGroupBase
     public override void Map(WebApplication app)
     {
         var group = app.MapGroup("/api/categories")
-            .WithTags("Categories")
-            .WithOpenApi();
+            .WithTags("Categories");
 
         group.MapGet("/", GetCategoriesAsync);
         group.MapGet("/{categoryId}", GetCategoryDetailAsync);

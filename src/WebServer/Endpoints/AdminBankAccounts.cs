@@ -13,7 +13,6 @@ public class AdminBankAccounts : EndpointGroupBase
     {
         var group = app.MapGroup("/api/admin/bank-accounts")
             .WithTags("Admin")
-            .WithOpenApi()
             .RequireAuthorization(Policies.Admin);
 
         group.MapGet("/", ListAsync);

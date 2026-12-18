@@ -10,8 +10,7 @@ public class Contact : EndpointGroupBase
     public override void Map(WebApplication app)
     {
         var group = app.MapGroup("/api")
-            .WithTags("Contact")
-            .WithOpenApi();
+            .WithTags("Contact");
 
         group.MapPost("/contact", SubmitContactFormAsync);
     }

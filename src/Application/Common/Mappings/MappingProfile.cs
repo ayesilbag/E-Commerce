@@ -1,14 +1,16 @@
 ﻿using System.Reflection;
+using Mapster;
 
 namespace ECommerce.Application.Common.Mappings;
-public class MappingProfile : Profile
+
+public class MappingProfile : IRegister
 {
-    public MappingProfile()
+    public void Register(TypeAdapterConfig config)
     {
-        ApplyMappingsFromAssembly(Assembly.GetExecutingAssembly());
+        ApplyMappingsFromAssembly(config, Assembly.GetExecutingAssembly());
     }
 
-    private void ApplyMappingsFromAssembly(Assembly assembly)
+    private static void ApplyMappingsFromAssembly(TypeAdapterConfig config, Assembly assembly)
     {
         var types = assembly.GetExportedTypes()
             .Where(t => t.GetInterfaces().Any(i =>
@@ -22,8 +24,7 @@ public class MappingProfile : Profile
             var methodInfo = type.GetMethod("Mapping")
                 ?? type.GetInterface("IMapFrom`1")!.GetMethod("Mapping");
 
-            methodInfo?.Invoke(instance, new object[] { this });
-
+            methodInfo?.Invoke(instance, [config]);
         }
     }
 }

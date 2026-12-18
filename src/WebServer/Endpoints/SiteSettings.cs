@@ -11,8 +11,7 @@ public class SiteSettingsEndpoint : EndpointGroupBase
     public override void Map(WebApplication app)
     {
         var group = app.MapGroup("/api/site-settings")
-            .WithTags("SiteSettings")
-            .WithOpenApi();
+            .WithTags("SiteSettings");
 
         group.MapGet("/{code}/legal-pages/{slug}", GetLegalPageAsync);
         group.MapGet("/{code}/legal-pages/{slug}/html", GetLegalPageHtmlAsync);

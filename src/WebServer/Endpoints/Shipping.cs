@@ -10,8 +10,7 @@ public class Shipping : EndpointGroupBase
     public override void Map(WebApplication app)
     {
         var group = app.MapGroup("/api/shipping")
-            .WithTags("Shipping")
-            .WithOpenApi();
+            .WithTags("Shipping");
 
         group.MapGet("/methods", GetShippingMethodsAsync);
         group.MapPost("/calculate-cost", CalculateShippingCostAsync);

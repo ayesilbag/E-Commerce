@@ -15,7 +15,6 @@ public class UserProfile : EndpointGroupBase
     {
         var group = app.MapGroup("/api/users")
             .WithTags("Users")
-            .WithOpenApi()
             .RequireAuthorization();
 
         group.MapGet("/profile", GetProfileAsync);

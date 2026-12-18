@@ -19,8 +19,7 @@ public class IyzicoPayments : EndpointGroupBase
     public override void Map(WebApplication app)
     {
         var group = app.MapGroup("/api/payments/iyzico")
-            .WithTags("Payments")
-            .WithOpenApi();
+            .WithTags("Payments");
 
         group.MapGet("/clients", ListActiveClientsAsync);
         group.MapPost("/initialize", InitializeAsync);

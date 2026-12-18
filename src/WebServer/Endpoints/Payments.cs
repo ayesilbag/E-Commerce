@@ -15,8 +15,7 @@ public class Payments : EndpointGroupBase
     public override void Map(WebApplication app)
     {
         var group = app.MapGroup("/api/payments")
-            .WithTags("Payments")
-            .WithOpenApi();
+            .WithTags("Payments");
 
         group.MapPost("/validate", ValidatePaymentAsync);
         group.MapGet("/options", GetPaymentOptionsAsync);

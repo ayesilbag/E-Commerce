@@ -16,8 +16,7 @@ public class Orders : EndpointGroupBase
     public override void Map(WebApplication app)
     {
         var group = app.MapGroup("/api/orders")
-            .WithTags("Orders")
-            .WithOpenApi();
+            .WithTags("Orders");
 
         group.MapPost("/", CreateOrderAsync);
         group.MapPost("/track", TrackOrderAsync);

@@ -10,8 +10,7 @@ public class AuthRegister : EndpointGroupBase
     public override void Map(WebApplication app)
     {
         var group = app.MapGroup("/api/auth")
-            .WithTags("Auth")
-            .WithOpenApi();
+            .WithTags("Auth");
 
         group.MapGet("/turnstile-config", GetTurnstileConfigAsync);
         group.MapPost("/register", RegisterAsync)

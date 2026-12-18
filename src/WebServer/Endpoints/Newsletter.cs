@@ -10,8 +10,7 @@ public class Newsletter : EndpointGroupBase
     public override void Map(WebApplication app)
     {
         var group = app.MapGroup("/api/newsletter")
-            .WithTags("Newsletter")
-            .WithOpenApi();
+            .WithTags("Newsletter");
 
         group.MapPost("/subscribe", SubscribeAsync);
         group.MapPost("/unsubscribe", UnsubscribeAsync);

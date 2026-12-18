@@ -15,7 +15,6 @@ public class AdminProducts : EndpointGroupBase
     {
         var group = app.MapGroup("/api/admin/products")
             .WithTags("Admin")
-            .WithOpenApi()
             .RequireAuthorization(Policies.Admin);
 
         group.MapGet("/", ListAsync);

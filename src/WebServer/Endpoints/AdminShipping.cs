@@ -12,7 +12,6 @@ public class AdminShipping : EndpointGroupBase
     {
         var group = app.MapGroup("/api/admin/shipping-methods")
             .WithTags("Admin")
-            .WithOpenApi()
             .RequireAuthorization(Policies.Admin);
 
         group.MapGet("/", ListAsync);

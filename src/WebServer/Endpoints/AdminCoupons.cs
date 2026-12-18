@@ -12,7 +12,6 @@ public class AdminCoupons : EndpointGroupBase
     {
         var group = app.MapGroup("/api/admin/coupons")
             .WithTags("Admin")
-            .WithOpenApi()
             .RequireAuthorization(Policies.Admin);
 
         group.MapGet("/", ListAsync);

@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 
 namespace ECommerce.WebServer.Infrastructure;
 
@@ -11,8 +11,7 @@ public static class WebApplicationExtensions
         return app
             .MapGroup($"/api/{groupName}")
             .WithGroupName(groupName)
-            .WithTags(groupName)
-            .WithOpenApi();
+            .WithTags(groupName);
     }
 
     public static string GetGroupName(this EndpointGroupBase group)

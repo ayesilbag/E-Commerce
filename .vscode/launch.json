@@ -6,14 +6,14 @@
         "type": "coreclr",
         "request": "launch",
         "preLaunchTask": "build",
-        "program": "${workspaceFolder}/src/WebServer/bin/Debug/net9.0/ECommerce.WebServer.dll",
+        "program": "${workspaceFolder}/src/WebServer/bin/Debug/net10.0/ECommerce.WebServer.dll",
         "args": [],
         "cwd": "${workspaceFolder}/src/WebServer",
         "console": "integratedTerminal",
         "stopAtEntry": false,
         "env": {
           "ASPNETCORE_ENVIRONMENT": "Development",
-          "MSBuildSDKsPath": "C:\\Program Files\\dotnet\\sdk\\9.0.310\\Sdks"
+          "MSBuildSDKsPath": "C:\\Program Files\\dotnet\\sdk\\10.0.403\\Sdks"
         }
       },
       {
@@ -30,7 +30,7 @@
         "request": "launch",
         "preLaunchTask": "build",
         // If you have changed target frameworks, make sure to update the program path.
-        "program": "${workspaceFolder}/src/WebServer/bin/Debug/net9.0/ECommerce.WebServer.dll",
+        "program": "${workspaceFolder}/src/WebServer/bin/Debug/net10.0/ECommerce.WebServer.dll",
         "args": [],
         "cwd": "${workspaceFolder}/src/WebServer",
         "stopAtEntry": false,
@@ -41,7 +41,7 @@
         },
         "env": {
             "ASPNETCORE_ENVIRONMENT": "Development",
-            "MSBuildSDKsPath": "C:\\Program Files\\dotnet\\sdk\\9.0.310\\Sdks"
+            "MSBuildSDKsPath": "C:\\Program Files\\dotnet\\sdk\\10.0.403\\Sdks"
         },
         "sourceFileMap": {
             "/Views": "${workspaceFolder}/Views"

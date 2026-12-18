@@ -13,7 +13,6 @@ public class AdminPaymentSettings : EndpointGroupBase
     {
         var group = app.MapGroup("/api/admin/payment-settings")
             .WithTags("Admin")
-            .WithOpenApi()
             .RequireAuthorization(Policies.Admin);
 
         group.MapGet("/", GetAsync);

@@ -12,8 +12,7 @@ public class Cart : EndpointGroupBase
     public override void Map(WebApplication app)
     {
         var group = app.MapGroup("/api/cart")
-            .WithTags("Cart")
-            .WithOpenApi();
+            .WithTags("Cart");
 
         group.MapPost("/add", AddToCartAsync);
         group.MapGet("/", GetCartAsync).RequireAuthorization();

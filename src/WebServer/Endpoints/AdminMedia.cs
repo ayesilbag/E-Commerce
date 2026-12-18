@@ -12,7 +12,6 @@ public class AdminMedia : EndpointGroupBase
     {
         var group = app.MapGroup("/api/admin/media")
             .WithTags("Admin")
-            .WithOpenApi()
             .RequireAuthorization(Policies.Admin)
             .DisableAntiforgery();
 

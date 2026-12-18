@@ -13,8 +13,7 @@ public class Reviews : EndpointGroupBase
     public override void Map(WebApplication app)
     {
         var group = app.MapGroup("/api/products/{productId}/reviews")
-            .WithTags("Reviews")
-            .WithOpenApi();
+            .WithTags("Reviews");
 
         group.MapPost("/", CreateReviewAsync).RequireAuthorization();
         group.MapPost("/{reviewId}/helpful", MarkAsHelpfulAsync);

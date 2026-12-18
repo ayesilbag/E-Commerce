@@ -13,7 +13,6 @@ public class AdminSiteSettings : EndpointGroupBase
     {
         var group = app.MapGroup("/api/admin/site-settings")
             .WithTags("Admin")
-            .WithOpenApi()
             .RequireAuthorization(Policies.Admin);
 
         group.MapGet("/", ListAsync);

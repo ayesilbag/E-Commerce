@@ -11,8 +11,7 @@ public class Products : EndpointGroupBase
     public override void Map(WebApplication app)
     {
         var group = app.MapGroup("/api/products")
-            .WithTags("Products")
-            .WithOpenApi();
+            .WithTags("Products");
 
         group.MapGet("/", GetProductsAsync);
         group.MapGet("/home-rows", GetHomeProductRowsAsync);

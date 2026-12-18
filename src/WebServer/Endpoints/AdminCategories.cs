@@ -12,7 +12,6 @@ public class AdminCategories : EndpointGroupBase
     {
         var group = app.MapGroup("/api/admin/categories")
             .WithTags("Admin")
-            .WithOpenApi()
             .RequireAuthorization(Policies.Admin);
 
         group.MapGet("/", ListAsync);

@@ -13,7 +13,6 @@ public class Files : EndpointGroupBase
     {
         var group = app.MapGroup("/api/files")
             .WithTags("Files")
-            .WithOpenApi()
             .DisableAntiforgery();
 
         group.MapPost("/upload", UploadFileAsync);
