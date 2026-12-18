@@ -31,19 +31,19 @@ const Footer = () => {
       <div className="container-custom py-10 md:py-14 px-4 sm:px-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-5 gap-6 md:gap-8 lg:gap-12">
           <div className="lg:col-span-2">
-            <Link to="/" className="flex items-center mb-3 md:mb-4 lg:mb-5">
+            <Link to="/" className="flex items-center mb-2.5">
               {logoUrl ? (
                 <img
                   src={logoUrl}
                   alt={settings.siteName}
-                  className="h-9 md:h-10 w-auto max-w-[190px] object-contain mix-blend-multiply dark:mix-blend-screen dark:invert dark:hue-rotate-180 opacity-95 hover:opacity-100 transition-opacity"
+                  className="h-16 sm:h-20 md:h-24 w-auto max-w-[380px] object-contain mix-blend-multiply dark:mix-blend-screen dark:invert dark:hue-rotate-180 contrast-[1.04] opacity-95 hover:opacity-100 transition-opacity"
                 />
               ) : (
                 <span className="text-lg font-bold text-foreground">{settings.siteName}</span>
               )}
             </Link>
             {settings.storefrontContent?.footerDescription && (
-              <p className="text-muted-foreground mb-4 lg:mb-6 max-w-xs md:max-w-sm text-xs leading-relaxed">
+              <p className="text-foreground/75 mb-5 max-w-sm text-sm leading-relaxed font-medium">
                 {settings.storefrontContent.footerDescription}
               </p>
             )}

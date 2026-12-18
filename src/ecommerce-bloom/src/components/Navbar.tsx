@@ -184,7 +184,7 @@ const Navbar = () => {
   return (
     <>
     <header
-      className={`sticky top-0 z-40 bg-background/90 backdrop-blur-md border-b border-border/80 transition-transform duration-300 ease-in-out ${
+      className={`sticky top-0 z-40 bg-white/95 dark:bg-background/95 backdrop-blur-md border-b border-border/80 transition-transform duration-300 ease-in-out ${
         isHidden ? '-translate-y-full' : 'translate-y-0'
       } ${isScrolled ? 'shadow-sm' : ''}`}
     >
@@ -197,18 +197,18 @@ const Navbar = () => {
       </div>
       <div className="container-custom px-2 xs:px-4 sm:px-6">
         <div className="flex items-center justify-between h-14 xs:h-16 md:h-20">
-          <Link to="/" className="flex items-center shrink-0">
+          <Link to="/" className="flex items-center shrink-0 group py-1">
             {logoUrl ? (
               <>
                 <img
                   src={logoUrl}
                   alt={siteName}
-                  className="h-10 sm:h-11 w-auto max-w-[170px] object-contain md:hidden mix-blend-multiply dark:mix-blend-screen dark:invert dark:hue-rotate-180"
+                  className="h-10 sm:h-11 w-auto max-w-[185px] object-contain md:hidden mix-blend-multiply dark:mix-blend-screen dark:invert dark:hue-rotate-180 contrast-[1.04] transition-transform duration-200 group-hover:scale-[1.02]"
                 />
                 <img
                   src={logoUrl}
                   alt={siteName}
-                  className="hidden md:block h-11 lg:h-12 w-auto max-h-12 object-contain mix-blend-multiply dark:mix-blend-screen dark:invert dark:hue-rotate-180"
+                  className="hidden md:block h-12 lg:h-14 w-auto max-w-[235px] object-contain mix-blend-multiply dark:mix-blend-screen dark:invert dark:hue-rotate-180 contrast-[1.04] transition-transform duration-200 group-hover:scale-[1.02]"
                 />
               </>
             ) : siteName ? (
