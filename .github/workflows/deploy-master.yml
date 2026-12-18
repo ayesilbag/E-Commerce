@@ -46,6 +46,7 @@ jobs:
           /p:DebugSymbols=false
 
       - name: Check FTP secrets
+        id: ftp
         env:
           FTP_SERVER: ${{ secrets.WEBSERVER_FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.WEBSERVER_FTP_USERNAME }}
@@ -56,6 +57,7 @@ jobs:
             echo "WebServer FTP secrets eksik: WEBSERVER_FTP_SERVER, WEBSERVER_FTP_USERNAME, WEBSERVER_FTP_PASSWORD, WEBSERVER_FTP_DIR"
             exit 1
           fi
+          echo "dir=${FTP_DIR%/}/" >> "$GITHUB_OUTPUT"
 
       - name: Deploy WebServer
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
@@ -68,7 +70,7 @@ jobs:
           security: loose
           timeout: 120000
           local-dir: publish/webserver/
-          server-dir: ${{ secrets.WEBSERVER_FTP_DIR }}
+          server-dir: ${{ steps.ftp.outputs.dir }}
           exclude: |
             **/.git*
             **/.git*/**
@@ -129,6 +131,7 @@ jobs:
           path: dist
 
       - name: Check FTP secrets
+        id: ftp
         env:
           FTP_SERVER: ${{ secrets.TEDARIK_FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.TEDARIK_FTP_USERNAME }}
@@ -139,6 +142,7 @@ jobs:
             echo "Tedarik Dükkanı FTP secrets eksik: TEDARIK_FTP_SERVER, TEDARIK_FTP_USERNAME, TEDARIK_FTP_PASSWORD, TEDARIK_FTP_DIR"
             exit 1
           fi
+          echo "dir=${FTP_DIR%/}/" >> "$GITHUB_OUTPUT"
 
       - name: Deploy Tedarik Dükkanı
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
@@ -151,7 +155,7 @@ jobs:
           security: loose
           timeout: 120000
           local-dir: dist/
-          server-dir: ${{ secrets.TEDARIK_FTP_DIR }}
+          server-dir: ${{ steps.ftp.outputs.dir }}
 
   bizdenalbizdensat:
     name: Bizden Al Bizden Sat
@@ -165,6 +169,7 @@ jobs:
           path: dist
 
       - name: Check FTP secrets
+        id: ftp
         env:
           FTP_SERVER: ${{ secrets.BIZDEN_FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.BIZDEN_FTP_USERNAME }}
@@ -175,6 +180,7 @@ jobs:
             echo "Bizden Al Bizden Sat FTP secrets eksik: BIZDEN_FTP_SERVER, BIZDEN_FTP_USERNAME, BIZDEN_FTP_PASSWORD, BIZDEN_FTP_DIR"
             exit 1
           fi
+          echo "dir=${FTP_DIR%/}/" >> "$GITHUB_OUTPUT"
 
       - name: Deploy Bizden Al Bizden Sat
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
@@ -187,4 +193,4 @@ jobs:
           security: loose
           timeout: 120000
           local-dir: dist/
-          server-dir: ${{ secrets.BIZDEN_FTP_DIR }}
+          server-dir: ${{ steps.ftp.outputs.dir }}
