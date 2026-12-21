@@ -26,6 +26,7 @@ import { useAddresses } from '@/contexts/AddressContext';
 import type { Address, CreateAddressRequest, UpdateAddressRequest } from '@/types';
 import { toast } from 'sonner';
 import { uiLabel, useAppPagesUi } from '@/hooks/useAppPagesUi';
+import { TURKEY_CITIES, getTurkeyDistricts } from '@/constants/turkey-locations';
 
 const Addresses = () => {
   const navigate = useNavigate();
@@ -33,9 +34,9 @@ const Addresses = () => {
   const checkout = useAppPagesUi()?.checkout;
   const global = useAppPagesUi()?.global;
 
-  const cities = checkout?.cities ?? [];
+  const cities = TURKEY_CITIES;
   const districtsByCity = checkout?.districtsByCity ?? {};
-  const defaultCountry = checkout?.defaultCountry ?? '';
+  const defaultCountry = checkout?.defaultCountry ?? 'Türkiye';
 
   const [isAdding, setIsAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -77,7 +78,7 @@ const Addresses = () => {
 
   const handleCityChange = (cityName: string) => {
     setFormData((prev) => ({ ...prev, city: cityName, district: '' }));
-    setDistricts(districtsByCity[cityName] ?? []);
+    setDistricts(getTurkeyDistricts(cityName, districtsByCity));
   };
 
   const handleChange = (
@@ -159,7 +160,7 @@ const Addresses = () => {
       type: 0,
     });
 
-    setDistricts(districtsByCity[address.city] ?? []);
+    setDistricts(getTurkeyDistricts(address.city, districtsByCity));
   };
 
   return (

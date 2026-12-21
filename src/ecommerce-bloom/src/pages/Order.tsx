@@ -22,6 +22,7 @@ import type { CreateAddressRequest } from '@/types';
 import { toast } from 'sonner';
 import { Label } from '@/components/ui/label';
 import { uiLabel, uiLabelOr, useAppPagesUi } from '@/hooks/useAppPagesUi';
+import { TURKEY_CITIES, getTurkeyDistricts } from '@/constants/turkey-locations';
 import { getShippingMethods } from '@/services/shipping.service';
 import {
   addGuestAddress,
@@ -61,7 +62,7 @@ const Order = () => {
   const global = useAppPagesUi()?.global;
   const isGuestCheckout = !isAuthenticated;
 
-  const cities = checkout?.cities ?? [];
+  const cities = TURKEY_CITIES;
   const districtsByCity = checkout?.districtsByCity ?? {};
   const defaultCountry = checkout?.defaultCountry ?? 'Türkiye';
 
@@ -109,7 +110,7 @@ const Order = () => {
 
   const handleCityChange = (cityName: string) => {
     setFormData((prev) => ({ ...prev, city: cityName, district: '' }));
-    setDistricts(districtsByCity[cityName] ?? []);
+    setDistricts(getTurkeyDistricts(cityName, districtsByCity));
     if (invalidFields.city) setInvalidFields((prev) => ({ ...prev, city: undefined }));
   };
 
