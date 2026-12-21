@@ -311,12 +311,12 @@ const Navbar = () => {
                 <img
                   src={logoUrl}
                   alt={siteName}
-                  className="h-10 sm:h-11 w-auto max-w-[185px] object-contain md:hidden mix-blend-multiply dark:mix-blend-screen dark:invert dark:hue-rotate-180 contrast-[1.04] transition-transform duration-200 group-hover:scale-[1.02]"
+                  className="h-11 sm:h-12 w-auto max-w-[205px] object-contain md:hidden mix-blend-multiply dark:mix-blend-screen dark:invert dark:hue-rotate-180 contrast-[1.04] transition-transform duration-200 group-hover:scale-[1.02]"
                 />
                 <img
                   src={logoUrl}
                   alt={siteName}
-                  className="hidden md:block h-12 lg:h-14 w-auto max-w-[235px] object-contain mix-blend-multiply dark:mix-blend-screen dark:invert dark:hue-rotate-180 contrast-[1.04] transition-transform duration-200 group-hover:scale-[1.02]"
+                  className="hidden md:block h-14 lg:h-[68px] w-auto max-w-[270px] object-contain mix-blend-multiply dark:mix-blend-screen dark:invert dark:hue-rotate-180 contrast-[1.04] transition-transform duration-200 group-hover:scale-[1.02]"
                 />
               </>
             ) : siteName ? (
