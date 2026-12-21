@@ -160,6 +160,45 @@ public class IyzicoPayments : EndpointGroupBase
         }
         catch (Exception ex)
         {
+            if (order.Status == OrderStatus.Pending && order.PaymentStatus == PaymentStatus.Pending)
+            {
+                try
+                {
+                    var hasExistingSession = await context.PaymentSessions
+                        .AnyAsync(s => s.OrderId == order.Id, cancellationToken);
+
+                    if (!hasExistingSession)
+                    {
+                        if (order.Items.Count > 0)
+                        {
+                            var itemProductIds = order.Items.Select(i => i.ProductId).Distinct().ToList();
+                            var itemProducts = await context.Products
+                                .Where(p => itemProductIds.Contains(p.Id))
+                                .ToListAsync(cancellationToken);
+
+                            foreach (var orderItem in order.Items)
+                            {
+                                var product = itemProducts.FirstOrDefault(p => p.Id == orderItem.ProductId);
+                                if (product is not null)
+                                {
+                                    product.Stock += orderItem.Quantity;
+                                }
+                            }
+                        }
+
+                        order.Status = OrderStatus.Cancelled;
+                        order.PaymentStatus = PaymentStatus.Failed;
+                        order.CancelledAt = DateTime.UtcNow;
+                        order.CancellationReason = "iyzico ödeme başlatılamadı";
+                        await context.SaveChangesAsync(cancellationToken);
+                    }
+                }
+                catch
+                {
+                    // Do not mask the original iyzico initialization error
+                }
+            }
+
             return Results.BadRequest(new { success = false, message = ex.Message });
         }
     }
