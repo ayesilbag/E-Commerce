@@ -296,13 +296,6 @@ const Navbar = () => {
         isHidden ? "-translate-y-full" : "translate-y-0"
       } ${isScrolled ? "shadow-sm" : ""}`}
     >
-      <div className="bg-primary/[0.08] border-b border-primary/15 text-foreground/85 text-[11px] sm:text-xs py-1.5 px-3 text-center font-medium tracking-wide">
-        <span className="text-primary font-bold">Sıfır Risk Güvencesi</span>
-        <span className="mx-2 opacity-40">•</span>
-        <span>3D Secure &amp; iyzico</span>
-        <span className="hidden lg:inline mx-2 opacity-40">•</span>
-        <span className="hidden lg:inline">14 Gün Koşulsuz İade</span>
-      </div>
       <div className="container-custom">
         <div className="flex items-center justify-between h-14 xs:h-16 md:h-20">
           <Link to="/" className="flex items-center shrink-0 group py-1">

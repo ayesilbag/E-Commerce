@@ -187,9 +187,17 @@ const Footer = () => {
 
         <PaymentComplianceLogos
           compliance={settings.paymentCompliance}
-          className="flex flex-wrap items-center justify-center gap-4 mb-5 md:mb-6"
+          className="flex flex-wrap items-center justify-center gap-4 mb-4 md:mb-5"
           imgClassName="h-6 md:h-8 w-auto object-contain mix-blend-multiply dark:mix-blend-screen dark:invert dark:hue-rotate-180 opacity-85 hover:opacity-100 transition-opacity"
         />
+
+        <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-xs text-muted-foreground mb-4">
+          <span className="text-primary font-bold">Sıfır Risk Güvencesi</span>
+          <span className="opacity-40">•</span>
+          <span>3D Secure &amp; iyzico</span>
+          <span className="opacity-40">•</span>
+          <span>14 Gün Koşulsuz İade</span>
+        </div>
 
         {nav?.copyrightSuffix && (
           <p className="text-center text-muted-foreground text-xs md:text-sm">
