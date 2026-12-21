@@ -44,17 +44,20 @@ const LegalPage = ({ slug }: LegalPageProps) => {
   const title = apiData?.title?.trim() || fallback.title;
   const rawContent = apiData?.content?.trim() || fallback.content;
 
-  const { html: content, toc } = useMemo(
-    () => (rawContent ? enhanceLegalHtml(rawContent) : { html: '', toc: [] }),
-    [rawContent],
-  );
-
   const primaryEmail = settings.emails?.[0];
   const primaryPhone = settings.phones?.[0];
   const primaryAddress = settings.address ?? undefined;
   const brandLabel = settings.siteName || settings.name || 'Kurumsal';
   const trustItems = settings.storefrontContent?.trustItems ?? [];
   const isAboutPage = slug === 'hakkimizda';
+
+  const { html: content, toc } = useMemo(
+    () =>
+      rawContent
+        ? enhanceLegalHtml(rawContent, { phone: primaryPhone, email: primaryEmail })
+        : { html: '', toc: [] },
+    [rawContent, primaryPhone, primaryEmail],
+  );
 
   if (isAboutPage) {
     const aboutHighlights = [

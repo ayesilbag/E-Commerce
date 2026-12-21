@@ -8,6 +8,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { enhanceLegalHtml, scrollToLegalSection } from '@/lib/legal-page-html';
 import { uiLabel, useAppPagesUi } from '@/hooks/useAppPagesUi';
+import { useSiteSettings } from '@/contexts/SiteSettingsContext';
 
 type LegalContentModalProps = {
   open: boolean;
@@ -23,11 +24,18 @@ const LegalContentModal = ({
   html,
 }: LegalContentModalProps) => {
   const global = useAppPagesUi()?.global;
+  const settings = useSiteSettings();
   const [activeSection, setActiveSection] = useState<string | null>(null);
 
+  const primaryPhone = settings.phones?.[0];
+  const primaryEmail = settings.emails?.[0];
+
   const { html: content, toc } = useMemo(
-    () => (html ? enhanceLegalHtml(html) : { html: '', toc: [] }),
-    [html],
+    () =>
+      html
+        ? enhanceLegalHtml(html, { phone: primaryPhone, email: primaryEmail })
+        : { html: '', toc: [] },
+    [html, primaryPhone, primaryEmail],
   );
 
   useEffect(() => {
