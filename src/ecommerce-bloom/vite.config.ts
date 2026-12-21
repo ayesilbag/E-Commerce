@@ -1,11 +1,49 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
+import fs from "fs";
 
 /** Local backend — Admin ile aynı API (dotnet run WebServer) */
 const DEV_API_TARGET = process.env.VITE_DEV_PROXY_TARGET || "https://e-commerce.digitalep.net";
 
-export default defineConfig(() => ({
+function storefrontSeoAssetsPlugin(mode: string): Plugin {
+  const isTedarik = mode === "tedarikdukkani";
+  const targetOrigin = isTedarik
+    ? "https://www.tedarikdukkani.com"
+    : "https://www.bizdenalbizdensat.com";
+  const targetBrand = isTedarik ? "Tedarik Dükkanı" : "Bizden Al Bizden Sat";
+  let outDir = "dist";
+
+  return {
+    name: "storefront-seo-assets",
+    configResolved(config) {
+      outDir = config.build.outDir;
+    },
+    transformIndexHtml(html) {
+      if (!isTedarik) return html;
+      return html
+        .replace(/https:\/\/www\.bizdenalbizdensat\.com/g, targetOrigin)
+        .replace(/Bizden Al Bizden Sat/g, targetBrand);
+    },
+    closeBundle() {
+      const resolvedOutDir = path.resolve(__dirname, outDir);
+      const today = new Date().toISOString().slice(0, 10);
+
+      for (const fileName of ["sitemap.xml", "robots.txt"]) {
+        const filePath = path.join(resolvedOutDir, fileName);
+        if (!fs.existsSync(filePath)) continue;
+        let content = fs.readFileSync(filePath, "utf8");
+        content = content
+          .replace(/https:\/\/www\.bizdenalbizdensat\.com/g, targetOrigin)
+          .replace(/Bizdenalbizdensat/gi, targetBrand)
+          .replace(/<lastmod>[^<]+<\/lastmod>/g, `<lastmod>${today}</lastmod>`);
+        fs.writeFileSync(filePath, content, "utf8");
+      }
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => ({
   server: {
     host: "0.0.0.0",
     port: 3000,
@@ -97,7 +135,7 @@ export default defineConfig(() => ({
     },
     chunkSizeWarningLimit: 1000,
   },
-  plugins: [react()],
+  plugins: [react(), storefrontSeoAssetsPlugin(mode)],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
