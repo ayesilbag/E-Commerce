@@ -300,8 +300,8 @@ const Navbar = () => {
         <span className="text-primary font-bold">Sıfır Risk Güvencesi</span>
         <span className="mx-2 opacity-40">•</span>
         <span>3D Secure &amp; iyzico</span>
-        <span className="hidden sm:inline mx-2 opacity-40">•</span>
-        <span className="hidden sm:inline">14 Gün Koşulsuz İade</span>
+        <span className="hidden lg:inline mx-2 opacity-40">•</span>
+        <span className="hidden lg:inline">14 Gün Koşulsuz İade</span>
       </div>
       <div className="container-custom">
         <div className="flex items-center justify-between h-14 xs:h-16 md:h-20">

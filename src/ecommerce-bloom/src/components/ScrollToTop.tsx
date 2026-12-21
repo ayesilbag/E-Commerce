@@ -24,7 +24,7 @@ const ScrollToTop = () => {
       type="button"
       onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
       aria-label="Yukarı çık"
-      className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-40 w-11 h-11 rounded-full bg-primary hover:opacity-90 text-primary-foreground shadow-lg hover:shadow-xl hover:-translate-y-0.5 flex items-center justify-center transition-all duration-200"
+      className="fixed bottom-[8.5rem] lg:bottom-20 right-4 lg:right-6 z-40 w-11 h-11 rounded-full bg-primary hover:opacity-90 text-primary-foreground shadow-lg hover:shadow-xl hover:-translate-y-0.5 flex items-center justify-center transition-all duration-200"
     >
       <ArrowUp className="w-5 h-5" />
     </button>

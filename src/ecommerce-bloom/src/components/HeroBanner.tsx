@@ -25,13 +25,13 @@ const HeroBanner = () => {
             } relative overflow-hidden rounded-2xl min-h-[290px] sm:min-h-[340px] lg:min-h-[380px] bg-white dark:bg-card border border-border/80 shadow-xs hover:shadow-md transition-shadow group flex flex-col justify-center`}
           >
             {mainImageUrl && (
-              <div className="absolute inset-y-0 right-0 w-full sm:w-[62%] overflow-hidden pointer-events-none">
+              <div className="absolute inset-y-0 right-0 w-full lg:w-[62%] overflow-hidden pointer-events-none">
                 <img
                   src={mainImageUrl}
                   alt={mainSlide.title}
                   className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
                 />
-                <div className="absolute inset-0 bg-gradient-to-r from-white via-white/80 to-white/10 dark:from-card dark:via-card/85 dark:to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-r from-white via-white/90 to-white/35 lg:via-white/80 lg:to-white/10 dark:from-card dark:via-card/90 dark:to-card/35 lg:dark:via-card/85 lg:dark:to-transparent" />
               </div>
             )}
 
@@ -78,7 +78,7 @@ const HeroBanner = () => {
               </div>
             </div>
 
-            <div className="hidden sm:flex absolute bottom-4 right-4 z-10 items-center gap-1.5 bg-white/92 dark:bg-slate-900/90 backdrop-blur-md rounded-full px-3 py-1 border border-border/80 shadow-xs">
+            <div className="hidden lg:flex absolute bottom-4 right-4 z-10 items-center gap-1.5 bg-white/92 dark:bg-slate-900/90 backdrop-blur-md rounded-full px-3 py-1 border border-border/80 shadow-xs">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span className="text-[11px] font-bold text-slate-800 dark:text-slate-100">
                 iyzico · 14 Gün İade
@@ -88,7 +88,7 @@ const HeroBanner = () => {
 
           {/* Sağ: 2 Aydınlık Sabit Görsel Kart */}
           {sideSlides.length > 0 && (
-            <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
+            <div className="lg:col-span-5 grid grid-cols-1 gap-3.5 lg:gap-4">
               {sideSlides.map((slide, idx) => {
                 const img = slide.imageUrl ? getImageUrl(slide.imageUrl) : "";
                 return (

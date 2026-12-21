@@ -382,23 +382,23 @@ const ProductDetail = () => {
         </div>
       </div>
 
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-2">
         <Button
           variant="outline"
-          className="flex-1 h-11 rounded-xl border-primary text-primary font-semibold hover:bg-primary/5"
+          className="flex-1 min-w-0 h-11 px-2.5 sm:px-4 rounded-xl border-primary text-primary text-xs sm:text-sm font-semibold hover:bg-primary/5"
           onClick={() => void handleBuyNow()}
           disabled={effectiveStock <= 0}
         >
-          <Zap size={16} className="mr-1.5" />
-          {buyNowButton}
+          <Zap size={15} className="mr-1 shrink-0" />
+          <span className="truncate">{buyNowButton}</span>
         </Button>
         <Button
-          className="flex-1 h-11 rounded-xl btn-gradient font-semibold shadow-sm"
+          className="flex-1 min-w-0 h-11 px-2.5 sm:px-4 rounded-xl btn-gradient text-xs sm:text-sm font-semibold shadow-sm"
           onClick={handleAddToCart}
           disabled={effectiveStock <= 0}
         >
-          <ShoppingBag size={16} className="mr-1.5" />
-          {addToCartButton}
+          <ShoppingBag size={15} className="mr-1 shrink-0" />
+          <span className="truncate">{addToCartButton}</span>
         </Button>
         <Button
           variant="outline"
@@ -746,9 +746,9 @@ const ProductDetail = () => {
                             <TrustIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
                           </div>
                           <div className="min-w-0">
-                            <p className="text-xs font-semibold text-foreground truncate">{title}</p>
+                            <p className="text-xs font-semibold text-foreground leading-tight">{title}</p>
                             {subtitle && (
-                              <p className="text-[11px] text-muted-foreground truncate">{subtitle}</p>
+                              <p className="text-[11px] text-muted-foreground leading-snug mt-0.5">{subtitle}</p>
                             )}
                           </div>
                         </div>

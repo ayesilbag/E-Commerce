@@ -67,7 +67,7 @@ const NewsletterSection = () => {
 
             <div className="lg:col-span-6">
               <form
-                className="flex flex-col sm:flex-row gap-2.5 bg-white p-2 rounded-2xl shadow-lg"
+                className="flex flex-col lg:flex-row gap-2.5 bg-white p-2 rounded-2xl shadow-lg"
                 onSubmit={handleSubmit}
               >
                 <div className="relative flex-1 flex items-center">

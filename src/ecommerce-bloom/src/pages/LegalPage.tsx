@@ -227,7 +227,7 @@ const LegalPage = ({ slug }: LegalPageProps) => {
 
                       {primaryPhone && (
                         <a
-                          href={`tel:${primaryPhone.replace(/\s/g, '')}`}
+                          href={`tel:${primaryPhone.replace(/[^\d+]/g, '')}`}
                           className="flex items-center gap-3 rounded-xl border border-border/80 p-3 hover:border-primary/40 hover:bg-muted/40 transition-colors"
                         >
                           <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
@@ -361,7 +361,7 @@ const LegalPage = ({ slug }: LegalPageProps) => {
                   )}
                   {primaryPhone && ui.phoneLabel && (
                     <a
-                      href={`tel:${primaryPhone.replace(/\s/g, '')}`}
+                      href={`tel:${primaryPhone.replace(/[^\d+]/g, '')}`}
                       className="flex items-start gap-3 rounded-lg border border-border p-4 hover:border-primary transition-colors"
                     >
                       <div className="bg-primary/15 p-3 rounded-full shrink-0">

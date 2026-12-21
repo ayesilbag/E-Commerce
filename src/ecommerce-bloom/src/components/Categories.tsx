@@ -80,7 +80,7 @@ const Categories = () => {
           </div>
         )}
 
-        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-9 gap-2.5 sm:gap-3">
+        <div className="grid grid-cols-3 lg:grid-cols-5 xl:grid-cols-9 gap-2.5 sm:gap-3">
           {isLoading
             ? Array.from({ length: 9 }).map((_, i) => <CategorySkeleton key={i} />)
             : categories.map((category, index) => (

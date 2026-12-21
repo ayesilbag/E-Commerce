@@ -27,7 +27,7 @@ const Footer = () => {
   })).filter((link) => link.title);
 
   return (
-    <footer className="border-t border-border bg-gradient-to-b from-card to-muted/60 text-foreground pb-16 md:pb-0">
+    <footer className="border-t border-border bg-gradient-to-b from-card to-muted/60 text-foreground pb-32 lg:pb-0">
       <div className="container-custom py-10 md:py-14">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-5 gap-6 md:gap-8 lg:gap-12">
           <div className="lg:col-span-2">
@@ -120,7 +120,7 @@ const Footer = () => {
                     {settings.phones.map((phone) => (
                       <p key={phone} className="text-xs">
                         <a
-                          href={`tel:${phone.replace(/\s/g, "")}`}
+                          href={`tel:${phone.replace(/[^\d+]/g, "")}`}
                           className="hover:text-primary transition-colors"
                         >
                           {phone}

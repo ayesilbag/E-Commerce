@@ -24,7 +24,7 @@ const TrustBar = () => {
                 <div className="min-w-0">
                   <p className="text-xs sm:text-sm font-bold text-foreground leading-tight">{title}</p>
                   {subtitle && (
-                    <p className="text-[11px] text-muted-foreground leading-tight mt-0.5 hidden sm:block truncate">
+                    <p className="text-[11px] text-muted-foreground leading-snug mt-0.5 line-clamp-2">
                       {subtitle}
                     </p>
                   )}

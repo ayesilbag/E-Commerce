@@ -27,10 +27,10 @@ const FloatingWhatsApp = () => {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="WhatsApp Canlı Destek"
-      className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-40 inline-flex items-center gap-2 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold text-xs sm:text-sm px-3.5 py-3 md:px-4 md:py-3 shadow-lg shadow-emerald-950/25 hover:shadow-xl hover:-translate-y-0.5 transition-all"
+      className="fixed bottom-20 lg:bottom-6 right-4 lg:right-6 z-40 inline-flex items-center gap-2 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold text-xs sm:text-sm px-3.5 py-3 lg:px-4 lg:py-3 shadow-lg shadow-emerald-950/25 hover:shadow-xl hover:-translate-y-0.5 transition-all"
     >
       <MessageCircle className="w-5 h-5 fill-white/15 shrink-0" />
-      <span className="hidden md:inline">WhatsApp Destek</span>
+      <span className="hidden lg:inline">WhatsApp Destek</span>
     </a>
   );
 };

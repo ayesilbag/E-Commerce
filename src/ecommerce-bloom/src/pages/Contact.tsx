@@ -180,7 +180,7 @@ const Contact = () => {
                           <div className="text-muted-foreground">
                             {settings.phones.map((phone) => (
                               <p key={phone}>
-                                <a href={`tel:${phone.replace(/\s/g, "")}`} className="hover:text-primary transition-colors">
+                                <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="hover:text-primary transition-colors">
                                   {phone}
                                 </a>
                               </p>

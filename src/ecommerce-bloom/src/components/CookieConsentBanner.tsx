@@ -164,7 +164,7 @@ const CookieConsentBanner = () => {
           onClick={() => openSettings()}
           aria-label={FALLBACK.reopenAria}
           onFocus={restoreScrollAfterFocus}
-          className="fixed bottom-20 left-4 md:bottom-6 md:left-6 z-[55] flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-opacity hover:opacity-90"
+          className="fixed bottom-20 left-4 lg:bottom-6 lg:left-6 z-[55] flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-opacity hover:opacity-90"
         >
           <Cookie className="h-4 w-4" aria-hidden />
         </button>
