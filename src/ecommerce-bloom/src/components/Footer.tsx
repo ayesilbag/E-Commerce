@@ -29,14 +29,14 @@ const Footer = () => {
   return (
     <footer className="border-t border-border bg-gradient-to-b from-card to-muted/60 text-foreground pb-[calc(8.5rem+env(safe-area-inset-bottom,0px))] lg:pb-0">
       <div className="container-custom py-10 md:py-14">
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-5 gap-6 md:gap-8 lg:gap-12">
-          <div className="lg:col-span-2">
-            <Link to="/" className="flex items-center mb-2.5">
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 lg:gap-12">
+          <div className="lg:col-span-2 min-w-0">
+            <Link to="/" className="inline-flex items-center max-w-full mb-3">
               {logoUrl ? (
                 <img
                   src={logoUrl}
                   alt={settings.siteName}
-                  className="h-16 sm:h-20 md:h-24 w-auto max-w-[380px] object-contain mix-blend-multiply dark:mix-blend-screen dark:invert dark:hue-rotate-180 contrast-[1.04] opacity-95 hover:opacity-100 transition-opacity"
+                  className="h-14 lg:h-20 w-auto max-w-full lg:max-w-[320px] object-contain mix-blend-multiply dark:mix-blend-screen dark:invert dark:hue-rotate-180 contrast-[1.04] opacity-95 hover:opacity-100 transition-opacity"
                 />
               ) : (
                 <span className="text-lg font-bold text-foreground">{settings.siteName}</span>
