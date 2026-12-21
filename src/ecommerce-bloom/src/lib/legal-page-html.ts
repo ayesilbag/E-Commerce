@@ -3,12 +3,37 @@ export type LegalTocItem = {
   title: string;
 };
 
-export function enhanceLegalHtml(html: string): { html: string; toc: LegalTocItem[] } {
+export type LegalContactOverrides = {
+  phone?: string | null;
+  email?: string | null;
+};
+
+function applyContactOverrides(html: string, contact?: LegalContactOverrides): string {
+  if (!contact) return html;
+  let result = html;
+  const phone = contact.phone?.trim();
+  const email = contact.email?.trim();
+
+  if (phone) {
+    result = result.replace(/\+?90\s*\(850\)\s*000\s*00\s*00/g, phone);
+  }
+  if (email) {
+    result = result.replace(/destek@bizdenalbizdensat\.com/gi, email);
+  }
+  return result;
+}
+
+export function enhanceLegalHtml(
+  html: string,
+  contact?: LegalContactOverrides,
+): { html: string; toc: LegalTocItem[] } {
+  const hydratedHtml = applyContactOverrides(html, contact);
+
   if (typeof DOMParser === 'undefined') {
-    return { html, toc: [] };
+    return { html: hydratedHtml, toc: [] };
   }
 
-  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const doc = new DOMParser().parseFromString(hydratedHtml, 'text/html');
   const toc: LegalTocItem[] = [];
 
   doc.querySelectorAll('h2').forEach((heading, index) => {
