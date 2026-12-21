@@ -1,4 +1,5 @@
 import apiClient, { handleApiError } from '@/lib/api-client';
+import { getGuestOrderAccess } from '@/lib/guest-checkout';
 import type { IyzicoPaymentHint } from '@/types/iyzico';
 
 export type OrderStatus = 'Pending' | 'Confirmed' | 'Processing' | 'Shipped' | 'Delivered' | 'Cancelled';
@@ -155,7 +156,17 @@ export const getOrders = async (params?: {
 
 export const getOrder = async (orderId: string): Promise<Order> => {
   try {
-    const response = await apiClient.get(`/api/orders/${orderId}`, { withCredentials: true });
+    const guestAccess = getGuestOrderAccess(orderId);
+    const headers = guestAccess
+      ? {
+          'X-Order-Number': guestAccess.orderNumber,
+          'X-Order-Email': guestAccess.email,
+        }
+      : undefined;
+    const response = await apiClient.get(`/api/orders/${orderId}`, {
+      withCredentials: true,
+      headers,
+    });
     const raw = response.data.data?.order ?? response.data.data ?? response.data.order ?? response.data;
     return normalizeOrder(raw);
   } catch (error) {

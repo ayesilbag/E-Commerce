@@ -74,7 +74,19 @@ public class IyzicoPayments : EndpointGroupBase
         {
             var trackOrderId = httpContext.Request.Cookies["track_order_id"]
                                ?? httpContext.Request.Cookies["guest_order_id"];
-            if (!string.Equals(trackOrderId, order.Id, StringComparison.Ordinal))
+            var hasCookieAccess = string.Equals(trackOrderId, order.Id, StringComparison.Ordinal);
+
+            var reqOrderNumber = request.OrderNumber?.Trim();
+            var reqEmail = request.Email?.Trim();
+            var addressEmail = order.ShippingAddress?.Email?.Trim();
+            var hasGuestCredentialAccess =
+                !string.IsNullOrEmpty(reqOrderNumber) &&
+                !string.IsNullOrEmpty(reqEmail) &&
+                !string.IsNullOrEmpty(addressEmail) &&
+                string.Equals(reqOrderNumber, order.OrderNumber, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(reqEmail, addressEmail, StringComparison.OrdinalIgnoreCase);
+
+            if (!hasCookieAccess && !hasGuestCredentialAccess)
                 return Results.Unauthorized();
         }
 

@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PackageSearch } from "lucide-react";
 import { trackOrder } from "@/services/orders.service";
+import { saveGuestOrderAccess } from "@/lib/guest-checkout";
 import { toast } from "sonner";
 import { uiLabel, useAppPagesUi } from "@/hooks/useAppPagesUi";
 
@@ -28,6 +29,7 @@ const TrackOrder = () => {
     setIsLoading(true);
     try {
       const order = await trackOrder(form.orderNumber.trim(), form.email.trim());
+      saveGuestOrderAccess(order.id, order.orderNumber || form.orderNumber.trim(), form.email.trim());
       navigate(`/order/${order.id}`, { replace: true });
     } catch (error) {
       const description =

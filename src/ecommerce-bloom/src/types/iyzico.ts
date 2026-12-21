@@ -26,6 +26,8 @@ export interface IyzicoClient {
 export interface IyzicoInitializeRequest {
   orderId: string;
   paymentClientCode?: string;
+  orderNumber?: string;
+  email?: string;
 }
 
 export interface IyzicoInitializeData {

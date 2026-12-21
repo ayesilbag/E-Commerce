@@ -60,3 +60,40 @@ export const removeGuestAddress = (id: string): GuestAddress[] => {
 
 export const getGuestAddress = (id: string): GuestAddress | undefined =>
   loadGuestAddresses().find((a) => a.id === id);
+
+const GUEST_ORDER_ACCESS_KEY = 'bizdenalbizdensat_guest_order_access';
+
+export type GuestOrderAccess = {
+  orderNumber: string;
+  email: string;
+};
+
+const loadGuestOrderAccessMap = (): Record<string, GuestOrderAccess> => {
+  try {
+    const raw = sessionStorage.getItem(GUEST_ORDER_ACCESS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+};
+
+export const saveGuestOrderAccess = (
+  orderId: string,
+  orderNumber?: string,
+  email?: string
+): void => {
+  if (!orderId || !orderNumber?.trim() || !email?.trim()) return;
+  try {
+    const map = loadGuestOrderAccessMap();
+    map[orderId] = {
+      orderNumber: orderNumber.trim(),
+      email: email.trim(),
+    };
+    sessionStorage.setItem(GUEST_ORDER_ACCESS_KEY, JSON.stringify(map));
+  } catch {
+    // ignore storage errors
+  }
+};
+
+export const getGuestOrderAccess = (orderId: string): GuestOrderAccess | undefined =>
+  loadGuestOrderAccessMap()[orderId];

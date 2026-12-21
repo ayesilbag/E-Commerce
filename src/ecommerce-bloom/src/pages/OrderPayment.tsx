@@ -38,7 +38,7 @@ import {
 import type { IyzicoClient } from "@/types/iyzico";
 import { toast } from "sonner";
 import { uiLabel, uiLabelOr, useAppPagesUi } from "@/hooks/useAppPagesUi";
-import { getGuestAddress } from "@/lib/guest-checkout";
+import { getGuestAddress, saveGuestOrderAccess } from "@/lib/guest-checkout";
 
 type PaymentMethod = "iyzico" | "havale";
 
@@ -244,12 +244,19 @@ const OrderPayment = () => {
 
     sessionStorage.setItem(PENDING_ORDER_KEY, order.id);
 
+    const guestEmail = !isAuthenticated ? guestAddress?.email?.trim() : undefined;
+    if (!isAuthenticated && guestEmail) {
+      saveGuestOrderAccess(order.id, order.orderNumber, guestEmail);
+    }
+
     const paymentClientCode =
       iyzicoClients.length > 1 ? selectedIyzicoClient : undefined;
 
     const initData = await initializeIyzicoPayment({
       orderId: order.id,
       paymentClientCode: paymentClientCode || undefined,
+      orderNumber: !isAuthenticated ? order.orderNumber : undefined,
+      email: guestEmail,
     });
 
     await refreshCart?.();
@@ -276,6 +283,10 @@ const OrderPayment = () => {
       throw new Error(
         orderResponse.message || uiLabel(checkout?.orderCreateErrorFallback) || "Order create failed"
       );
+    }
+
+    if (!isAuthenticated && guestAddress?.email?.trim()) {
+      saveGuestOrderAccess(order.id, order.orderNumber, guestAddress.email.trim());
     }
 
     await refreshCart?.();

@@ -20,6 +20,7 @@ import { useCart } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { findStatusLabel, uiLabel, useAppPagesUi } from "@/hooks/useAppPagesUi";
+import { getGuestOrderAccess } from "@/lib/guest-checkout";
 
 const POLL_INTERVAL_MS = 2500;
 const MAX_POLL_ATTEMPTS = 10;
@@ -98,7 +99,12 @@ const PaymentResult = () => {
     if (!order?.id) return;
     try {
       setIsRetrying(true);
-      const initData = await initializeIyzicoPayment({ orderId: order.id });
+      const guestAccess = !isAuthenticated ? getGuestOrderAccess(order.id) : undefined;
+      const initData = await initializeIyzicoPayment({
+        orderId: order.id,
+        orderNumber: guestAccess?.orderNumber ?? (!isAuthenticated ? order.orderNumber : undefined),
+        email: guestAccess?.email,
+      });
       redirectToIyzicoPayment(initData.paymentPageUrl);
     } catch (error) {
       const msg =

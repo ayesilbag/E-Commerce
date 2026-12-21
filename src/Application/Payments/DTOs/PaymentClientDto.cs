@@ -37,6 +37,8 @@ public class IyzicoInitializeRequest
 {
     public required string OrderId { get; set; }
     public string? PaymentClientCode { get; set; }
+    public string? OrderNumber { get; set; }
+    public string? Email { get; set; }
 }
 
 public class IyzicoInitializeResponse

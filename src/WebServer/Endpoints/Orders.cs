@@ -385,6 +385,22 @@ public class Orders : EndpointGroupBase
                 .Include(o => o.ShippingAddress)
                 .FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
         }
+        else if (TryGetGuestOrderHeaders(httpContext, out var headerOrderNumber, out var headerEmail))
+        {
+            order = await context.Orders
+                .Include(o => o.Items)
+                .Include(o => o.ShippingAddress)
+                .FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
+
+            var addressEmail = order?.ShippingAddress?.Email?.Trim();
+            if (order is null ||
+                !string.Equals(order.OrderNumber, headerOrderNumber, StringComparison.OrdinalIgnoreCase) ||
+                string.IsNullOrEmpty(addressEmail) ||
+                !string.Equals(addressEmail, headerEmail, StringComparison.OrdinalIgnoreCase))
+            {
+                return Results.Unauthorized();
+            }
+        }
         else
         {
             return Results.Unauthorized();
@@ -533,13 +549,21 @@ public class Orders : EndpointGroupBase
         return !string.IsNullOrEmpty(orderId);
     }
 
+    private static bool TryGetGuestOrderHeaders(HttpContext httpContext, out string orderNumber, out string email)
+    {
+        orderNumber = httpContext.Request.Headers["X-Order-Number"].FirstOrDefault()?.Trim() ?? string.Empty;
+        email = httpContext.Request.Headers["X-Order-Email"].FirstOrDefault()?.Trim() ?? string.Empty;
+        return !string.IsNullOrEmpty(orderNumber) && !string.IsNullOrEmpty(email);
+    }
+
     private static void AppendTrackOrderCookie(HttpContext httpContext, string orderId, string? orderUserId = null)
     {
+        var isHttps = httpContext.Request.IsHttps;
         var options = new CookieOptions
         {
             HttpOnly = true,
-            Secure = httpContext.Request.IsHttps,
-            SameSite = SameSiteMode.Lax,
+            Secure = isHttps,
+            SameSite = isHttps ? SameSiteMode.None : SameSiteMode.Lax,
             MaxAge = TimeSpan.FromDays(7)
         };
         httpContext.Response.Cookies.Append("track_order_id", orderId, options);
