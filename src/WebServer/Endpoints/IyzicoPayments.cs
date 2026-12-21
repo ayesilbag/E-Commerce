@@ -78,7 +78,7 @@ public class IyzicoPayments : EndpointGroupBase
 
             var reqOrderNumber = request.OrderNumber?.Trim();
             var reqEmail = request.Email?.Trim();
-            var addressEmail = order.ShippingAddress?.Email?.Trim();
+            var addressEmail = order.ShippingAddress.Email?.Trim();
             var hasGuestCredentialAccess =
                 !string.IsNullOrEmpty(reqOrderNumber) &&
                 !string.IsNullOrEmpty(reqEmail) &&
