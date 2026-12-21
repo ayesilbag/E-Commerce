@@ -114,15 +114,23 @@ function applyTheme(theme: SiteTheme | null | undefined) {
 }
 
 function applyBranding(settings: SiteSettings) {
-  if (settings.faviconUrl) {
-    const href = getImageUrl(settings.faviconUrl);
-    let link = document.querySelector<HTMLLinkElement>("link[rel='icon']");
-    if (!link) {
-      link = document.createElement('link');
-      link.rel = 'icon';
-      document.head.appendChild(link);
-    }
-    link.href = href;
+  const iconSource = settings.faviconUrl || settings.logoUrl;
+  if (iconSource) {
+    const href = getImageUrl(iconSource);
+    const existingIcons = document.querySelectorAll<HTMLLinkElement>(
+      "link[rel~='icon'], link[rel='apple-touch-icon']"
+    );
+    existingIcons.forEach((el) => el.remove());
+
+    const iconLink = document.createElement('link');
+    iconLink.rel = 'icon';
+    iconLink.href = href;
+    document.head.appendChild(iconLink);
+
+    const appleLink = document.createElement('link');
+    appleLink.rel = 'apple-touch-icon';
+    appleLink.href = href;
+    document.head.appendChild(appleLink);
   }
 
   applyTheme(settings.theme);
