@@ -15,6 +15,7 @@ import { useWishlist } from "@/contexts/WishlistContext";
 import { createReview, getProduct, getProductReviews, getProducts } from "@/services/products.service";
 import { cleanProductTitle, getImageUrl, PLACEHOLDER_IMAGE } from "@/lib/product-utils";
 import { formatCategoryName, toSeoSlug } from "@/lib/category-utils";
+import { buildProductWhatsAppHref, buildTelHref } from "@/lib/product-inquiry";
 import { recordRecentlyViewed } from "@/lib/recently-viewed";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -29,6 +30,7 @@ import {
   Maximize2,
   MessageCircle,
   Minus,
+  Phone,
   Plus,
   Share2,
   ShoppingBag,
@@ -339,32 +341,38 @@ const ProductDetail = () => {
         />
       ));
 
+  const primaryPhone = siteSettings.phones?.[0];
+  const inquiryWhatsAppHref = buildProductWhatsAppHref(primaryPhone, displayTitle, siteSettings.siteName);
+  const inquiryTelHref = buildTelHref(primaryPhone);
+
   const PurchaseActions = () => (
     <div className="space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center h-11 rounded-xl border border-border bg-background shrink-0">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={decrementQuantity}
-            disabled={quantity <= 1}
-            aria-label="Adet azalt"
-            className="h-11 w-10 rounded-l-xl rounded-r-none"
-          >
-            <Minus size={15} />
-          </Button>
-          <span className="w-10 text-center text-sm font-semibold tabular-nums">{quantity}</span>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={incrementQuantity}
-            disabled={effectiveStock > 0 && quantity >= effectiveStock}
-            aria-label="Adet artır"
-            className="h-11 w-10 rounded-r-xl rounded-l-none"
-          >
-            <Plus size={15} />
-          </Button>
-        </div>
+        {effectiveStock > 0 && (
+          <div className="flex items-center h-11 rounded-xl border border-border bg-background shrink-0">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={decrementQuantity}
+              disabled={quantity <= 1}
+              aria-label="Adet azalt"
+              className="h-11 w-10 rounded-l-xl rounded-r-none"
+            >
+              <Minus size={15} />
+            </Button>
+            <span className="w-10 text-center text-sm font-semibold tabular-nums">{quantity}</span>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={incrementQuantity}
+              disabled={effectiveStock > 0 && quantity >= effectiveStock}
+              aria-label="Adet artır"
+              className="h-11 w-10 rounded-r-xl rounded-l-none"
+            >
+              <Plus size={15} />
+            </Button>
+          </div>
+        )}
 
         <div
           className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${
@@ -382,35 +390,81 @@ const ProductDetail = () => {
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
-        <Button
-          variant="outline"
-          className="flex-1 min-w-0 h-11 px-2.5 sm:px-4 rounded-xl border-primary text-primary text-xs sm:text-sm font-semibold hover:bg-primary/5"
-          onClick={() => void handleBuyNow()}
-          disabled={effectiveStock <= 0}
-        >
-          <Zap size={15} className="mr-1 shrink-0" />
-          <span className="truncate">{buyNowButton}</span>
-        </Button>
-        <Button
-          className="flex-1 min-w-0 h-11 px-2.5 sm:px-4 rounded-xl btn-gradient text-xs sm:text-sm font-semibold shadow-sm"
-          onClick={handleAddToCart}
-          disabled={effectiveStock <= 0}
-        >
-          <ShoppingBag size={15} className="mr-1 shrink-0" />
-          <span className="truncate">{addToCartButton}</span>
-        </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          className={`h-11 w-11 shrink-0 rounded-xl ${isFavorite ? "border-red-300 text-red-500" : ""}`}
-          onClick={handleAddToWishlist}
-          title={isFavorite ? removeFromWishlistButton : addToWishlistButton}
-          aria-label={isFavorite ? removeFromWishlistButton : addToWishlistButton}
-        >
-          <Heart size={18} className={isFavorite ? "fill-red-500" : ""} />
-        </Button>
-      </div>
+      {effectiveStock <= 0 ? (
+        <div className="flex items-center gap-2">
+          {inquiryWhatsAppHref ? (
+            <Button
+              asChild
+              className="flex-1 min-w-0 h-11 px-3 sm:px-4 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs sm:text-sm font-semibold shadow-sm"
+            >
+              <a href={inquiryWhatsAppHref} target="_blank" rel="noopener noreferrer">
+                <MessageCircle size={16} className="mr-1.5 shrink-0" />
+                <span className="truncate">Ürün İçin Bilgi Al</span>
+              </a>
+            </Button>
+          ) : (
+            <Button
+              asChild
+              className="flex-1 min-w-0 h-11 px-3 sm:px-4 rounded-xl btn-gradient text-xs sm:text-sm font-semibold shadow-sm"
+            >
+              <Link to="/contact">
+                <MessageCircle size={16} className="mr-1.5 shrink-0" />
+                <span className="truncate">Ürün İçin Bilgi Al</span>
+              </Link>
+            </Button>
+          )}
+          {inquiryTelHref && (
+            <Button
+              asChild
+              variant="outline"
+              className="h-11 px-3 sm:px-4 rounded-xl border-primary text-primary text-xs sm:text-sm font-semibold hover:bg-primary/5 shrink-0"
+            >
+              <a href={inquiryTelHref}>
+                <Phone size={15} className="mr-1.5 shrink-0" />
+                <span>Ara</span>
+              </a>
+            </Button>
+          )}
+          <Button
+            variant="outline"
+            size="icon"
+            className={`h-11 w-11 shrink-0 rounded-xl ${isFavorite ? "border-red-300 text-red-500" : ""}`}
+            onClick={handleAddToWishlist}
+            title={isFavorite ? removeFromWishlistButton : addToWishlistButton}
+            aria-label={isFavorite ? removeFromWishlistButton : addToWishlistButton}
+          >
+            <Heart size={18} className={isFavorite ? "fill-red-500" : ""} />
+          </Button>
+        </div>
+      ) : (
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            className="flex-1 min-w-0 h-11 px-2.5 sm:px-4 rounded-xl border-primary text-primary text-xs sm:text-sm font-semibold hover:bg-primary/5"
+            onClick={() => void handleBuyNow()}
+          >
+            <Zap size={15} className="mr-1 shrink-0" />
+            <span className="truncate">{buyNowButton}</span>
+          </Button>
+          <Button
+            className="flex-1 min-w-0 h-11 px-2.5 sm:px-4 rounded-xl btn-gradient text-xs sm:text-sm font-semibold shadow-sm"
+            onClick={handleAddToCart}
+          >
+            <ShoppingBag size={15} className="mr-1 shrink-0" />
+            <span className="truncate">{addToCartButton}</span>
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            className={`h-11 w-11 shrink-0 rounded-xl ${isFavorite ? "border-red-300 text-red-500" : ""}`}
+            onClick={handleAddToWishlist}
+            title={isFavorite ? removeFromWishlistButton : addToWishlistButton}
+            aria-label={isFavorite ? removeFromWishlistButton : addToWishlistButton}
+          >
+            <Heart size={18} className={isFavorite ? "fill-red-500" : ""} />
+          </Button>
+        </div>
+      )}
     </div>
   );
 
@@ -431,21 +485,56 @@ const ProductDetail = () => {
                 </p>
               )}
             </div>
-            <Button
-              variant="outline"
-              className="h-11 flex-1 rounded-xl border-primary text-primary font-semibold text-sm"
-              onClick={() => void handleBuyNow()}
-              disabled={effectiveStock <= 0}
-            >
-              {buyNowButton}
-            </Button>
-            <Button
-              className="h-11 flex-1 rounded-xl btn-gradient font-semibold text-sm"
-              onClick={handleAddToCart}
-              disabled={effectiveStock <= 0}
-            >
-              {addToCartButton}
-            </Button>
+            {effectiveStock <= 0 ? (
+              <>
+                {inquiryWhatsAppHref ? (
+                  <Button
+                    asChild
+                    className="h-11 flex-1 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white font-semibold text-sm"
+                  >
+                    <a href={inquiryWhatsAppHref} target="_blank" rel="noopener noreferrer">
+                      <MessageCircle size={15} className="mr-1.5 shrink-0" />
+                      <span className="truncate">Ürün İçin Bilgi Al</span>
+                    </a>
+                  </Button>
+                ) : (
+                  <Button
+                    asChild
+                    className="h-11 flex-1 rounded-xl btn-gradient font-semibold text-sm"
+                  >
+                    <Link to="/contact">Ürün İçin Bilgi Al</Link>
+                  </Button>
+                )}
+                {inquiryTelHref && (
+                  <Button
+                    asChild
+                    variant="outline"
+                    className="h-11 px-3.5 rounded-xl border-primary text-primary font-semibold text-sm shrink-0"
+                  >
+                    <a href={inquiryTelHref}>
+                      <Phone size={15} className="mr-1 shrink-0" />
+                      <span>Ara</span>
+                    </a>
+                  </Button>
+                )}
+              </>
+            ) : (
+              <>
+                <Button
+                  variant="outline"
+                  className="h-11 flex-1 rounded-xl border-primary text-primary font-semibold text-sm"
+                  onClick={() => void handleBuyNow()}
+                >
+                  {buyNowButton}
+                </Button>
+                <Button
+                  className="h-11 flex-1 rounded-xl btn-gradient font-semibold text-sm"
+                  onClick={handleAddToCart}
+                >
+                  {addToCartButton}
+                </Button>
+              </>
+            )}
           </div>
         </MobileActionBar>
       }

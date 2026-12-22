@@ -2,12 +2,14 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { Product } from "@/types";
 import { cleanProductSnippet, cleanProductTitle, getImageUrl } from "@/lib/product-utils";
+import { buildProductWhatsAppHref, buildTelHref } from "@/lib/product-inquiry";
 import { useCart } from "@/contexts/CartContext";
 import { useWishlist } from "@/contexts/WishlistContext";
+import { useSiteSettings } from "@/contexts/SiteSettingsContext";
 import { uiLabel, useAppPagesUi } from "@/hooks/useAppPagesUi";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Heart, Loader2, Minus, Plus, ShoppingBag, Star } from "lucide-react";
+import { ArrowRight, Heart, Loader2, MessageCircle, Minus, Phone, Plus, ShoppingBag, Star } from "lucide-react";
 import { toast } from "sonner";
 
 interface QuickViewModalProps {
@@ -19,6 +21,7 @@ interface QuickViewModalProps {
 const QuickViewModal = ({ product, open, onOpenChange }: QuickViewModalProps) => {
   const { addToCart } = useCart();
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
+  const siteSettings = useSiteSettings();
   const productUi = useAppPagesUi()?.product;
   const [selectedImage, setSelectedImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
@@ -31,6 +34,10 @@ const QuickViewModal = ({ product, open, onOpenChange }: QuickViewModalProps) =>
   const displayTitle = cleanProductTitle(product.name);
   const displaySnippet = cleanProductSnippet(product.description, 220);
   const inWishlist = isInWishlist(product.id);
+  const isOutOfStock = product.stock <= 0;
+  const primaryPhone = siteSettings.phones?.[0];
+  const inquiryWhatsAppHref = buildProductWhatsAppHref(primaryPhone, displayTitle, siteSettings.siteName);
+  const inquiryTelHref = buildTelHref(primaryPhone);
   const addToCartLabel = uiLabel(productUi?.cardAddToCartButton) || "Sepete Ekle";
   const addToCartSubmitting = uiLabel(productUi?.cardAddToCartSubmitting) || "Ekleniyor...";
 
@@ -144,53 +151,104 @@ const QuickViewModal = ({ product, open, onOpenChange }: QuickViewModalProps) =>
             </div>
 
             <div className="space-y-3 pt-4 border-t border-border/70">
-              <div className="flex items-center gap-2.5">
-                <div className="flex items-center rounded-full border border-border bg-muted/40 h-11 px-1">
+              {isOutOfStock ? (
+                <div className="flex items-center gap-2">
+                  {inquiryWhatsAppHref ? (
+                    <Button
+                      asChild
+                      className="flex-1 h-11 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white text-sm font-bold shadow-md gap-2"
+                    >
+                      <a href={inquiryWhatsAppHref} target="_blank" rel="noopener noreferrer">
+                        <MessageCircle size={15} />
+                        <span>Ürün İçin Bilgi Al</span>
+                      </a>
+                    </Button>
+                  ) : (
+                    <Button
+                      asChild
+                      className="flex-1 h-11 rounded-full bg-primary hover:opacity-90 text-primary-foreground text-sm font-bold shadow-md gap-2"
+                    >
+                      <Link to="/contact" onClick={() => onOpenChange(false)}>
+                        <MessageCircle size={15} />
+                        <span>Ürün İçin Bilgi Al</span>
+                      </Link>
+                    </Button>
+                  )}
+                  {inquiryTelHref && (
+                    <Button
+                      asChild
+                      variant="outline"
+                      size="icon"
+                      aria-label="Telefonla Ara"
+                      className="h-11 w-11 rounded-full shrink-0 border-primary text-primary"
+                    >
+                      <a href={inquiryTelHref}>
+                        <Phone size={16} />
+                      </a>
+                    </Button>
+                  )}
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="outline"
                     size="icon"
-                    className="h-8 w-8 rounded-full"
-                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                    disabled={quantity <= 1}
+                    aria-label="Favorilere ekle"
+                    onClick={() => (inWishlist ? removeFromWishlist(product.id) : addToWishlist(product))}
+                    className={`h-11 w-11 rounded-full shrink-0 ${
+                      inWishlist ? "border-rose-500 text-rose-500 bg-rose-50 dark:bg-rose-950/30" : ""
+                    }`}
                   >
-                    <Minus size={14} />
-                  </Button>
-                  <span className="w-8 text-center text-sm font-bold">{quantity}</span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 rounded-full"
-                    onClick={() => setQuantity((q) => q + 1)}
-                  >
-                    <Plus size={14} />
+                    <Heart size={16} className={inWishlist ? "fill-rose-500" : ""} />
                   </Button>
                 </div>
+              ) : (
+                <div className="flex items-center gap-2.5">
+                  <div className="flex items-center rounded-full border border-border bg-muted/40 h-11 px-1">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 rounded-full"
+                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                      disabled={quantity <= 1}
+                    >
+                      <Minus size={14} />
+                    </Button>
+                    <span className="w-8 text-center text-sm font-bold">{quantity}</span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 rounded-full"
+                      onClick={() => setQuantity((q) => q + 1)}
+                    >
+                      <Plus size={14} />
+                    </Button>
+                  </div>
 
-                <Button
-                  type="button"
-                  onClick={handleAdd}
-                  disabled={isAdding}
-                  className="flex-1 h-11 rounded-full bg-primary hover:opacity-90 text-primary-foreground text-sm font-bold shadow-md gap-2"
-                >
-                  {isAdding ? <Loader2 size={15} className="animate-spin" /> : <ShoppingBag size={15} />}
-                  <span>{isAdding ? addToCartSubmitting : addToCartLabel}</span>
-                </Button>
+                  <Button
+                    type="button"
+                    onClick={handleAdd}
+                    disabled={isAdding}
+                    className="flex-1 h-11 rounded-full bg-primary hover:opacity-90 text-primary-foreground text-sm font-bold shadow-md gap-2"
+                  >
+                    {isAdding ? <Loader2 size={15} className="animate-spin" /> : <ShoppingBag size={15} />}
+                    <span>{isAdding ? addToCartSubmitting : addToCartLabel}</span>
+                  </Button>
 
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  aria-label="Favorilere ekle"
-                  onClick={() => (inWishlist ? removeFromWishlist(product.id) : addToWishlist(product))}
-                  className={`h-11 w-11 rounded-full shrink-0 ${
-                    inWishlist ? "border-rose-500 text-rose-500 bg-rose-50 dark:bg-rose-950/30" : ""
-                  }`}
-                >
-                  <Heart size={16} className={inWishlist ? "fill-rose-500" : ""} />
-                </Button>
-              </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    aria-label="Favorilere ekle"
+                    onClick={() => (inWishlist ? removeFromWishlist(product.id) : addToWishlist(product))}
+                    className={`h-11 w-11 rounded-full shrink-0 ${
+                      inWishlist ? "border-rose-500 text-rose-500 bg-rose-50 dark:bg-rose-950/30" : ""
+                    }`}
+                  >
+                    <Heart size={16} className={inWishlist ? "fill-rose-500" : ""} />
+                  </Button>
+                </div>
+              )}
 
               <Link
                 to={`/product/${product.id}`}

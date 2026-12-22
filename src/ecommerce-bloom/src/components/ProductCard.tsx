@@ -2,15 +2,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import useEmblaCarousel, { type UseEmblaCarouselType } from "embla-carousel-react";
 import type { Product } from "@/types";
 import { cleanProductSnippet, cleanProductTitle, getImageUrl, PLACEHOLDER_IMAGE } from "@/lib/product-utils";
+import { buildProductWhatsAppHref, buildTelHref } from "@/lib/product-inquiry";
 import { getProductReviews } from "@/services/products.service";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, Eye, Heart, Loader2, Scale, ShoppingBag, Star } from "lucide-react";
+import { ChevronLeft, ChevronRight, Eye, Heart, Loader2, MessageCircle, Scale, ShoppingBag, Star } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useCart } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { useCompare } from "@/contexts/CompareContext";
+import { useSiteSettings } from "@/contexts/SiteSettingsContext";
 import { toast } from "sonner";
 import { uiLabel, useAppPagesUi } from "@/hooks/useAppPagesUi";
 import QuickViewModal from "./QuickViewModal";
@@ -145,6 +147,7 @@ const ProductCard = ({ product, variant = "default", layout = "grid" }: ProductC
   const { isAuthenticated } = useAuth();
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
   const { toggleCompare, isInCompare } = useCompare();
+  const siteSettings = useSiteSettings();
   const inCompare = isInCompare(product.id);
   const [isAdding, setIsAdding] = useState(false);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
@@ -196,6 +199,21 @@ const ProductCard = ({ product, variant = "default", layout = "grid" }: ProductC
   const displaySnippet = cleanProductSnippet(product.description, 105, displayTitle);
   const isOutOfStock = product.stock <= 0;
   const isLowStock = product.stock > 0 && product.stock <= 5;
+  const primaryPhone = siteSettings.phones?.[0];
+  const inquiryHref =
+    buildProductWhatsAppHref(primaryPhone, displayTitle, siteSettings.siteName) ??
+    buildTelHref(primaryPhone) ??
+    "/contact";
+
+  const handleInquiryClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (inquiryHref.startsWith("http")) {
+      window.open(inquiryHref, "_blank", "noopener,noreferrer");
+    } else {
+      window.location.href = inquiryHref;
+    }
+  };
 
   const images =
     product.images?.length > 0
@@ -378,17 +396,29 @@ const ProductCard = ({ product, variant = "default", layout = "grid" }: ProductC
               </span>
             </div>
 
-            {addToCartLabel && (
+            {isOutOfStock ? (
               <Button
-                variant="outline"
-                className="h-9 w-full rounded-xl border-primary/35 text-xs font-bold text-primary transition-all hover:border-primary hover:bg-primary hover:text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60"
+                type="button"
+                className="h-9 w-full rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-bold shadow-sm transition-all"
                 size="sm"
-                onClick={handleAddToCart}
-                disabled={isAdding || isOutOfStock}
+                onClick={handleInquiryClick}
               >
-                {isAdding ? <Loader2 size={13} className="mr-1.5 animate-spin" /> : <ShoppingBag size={13} className="mr-1.5" />}
-                <span>{isOutOfStock ? "Tükendi" : isAdding ? addToCartSubmitting : addToCartLabel}</span>
+                <MessageCircle size={13} className="mr-1.5 shrink-0" />
+                <span>Ürün İçin Bilgi Al</span>
               </Button>
+            ) : (
+              addToCartLabel && (
+                <Button
+                  variant="outline"
+                  className="h-9 w-full rounded-xl border-primary/35 text-xs font-bold text-primary transition-all hover:border-primary hover:bg-primary hover:text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60"
+                  size="sm"
+                  onClick={handleAddToCart}
+                  disabled={isAdding}
+                >
+                  {isAdding ? <Loader2 size={13} className="mr-1.5 animate-spin" /> : <ShoppingBag size={13} className="mr-1.5" />}
+                  <span>{isAdding ? addToCartSubmitting : addToCartLabel}</span>
+                </Button>
+              )
             )}
 
             <div className="flex items-center justify-end gap-1.5">
@@ -625,40 +655,66 @@ const ProductCard = ({ product, variant = "default", layout = "grid" }: ProductC
             </div>
           </Link>
 
-          {addToCartLabel && !isCompact && (
+          {!isCompact && isOutOfStock ? (
             <>
               <div className="mt-2.5 hidden overflow-hidden transition-all duration-300 md:block md:max-h-0 md:opacity-0 md:group-hover:max-h-12 md:group-hover:opacity-100">
                 <Button
                   type="button"
-                  className="btn-gradient h-9 w-full rounded-xl text-xs font-semibold shadow-sm disabled:cursor-not-allowed disabled:opacity-60"
+                  className="h-9 w-full rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-semibold shadow-sm"
+                  size="sm"
+                  onClick={handleInquiryClick}
+                >
+                  <MessageCircle className="mr-1.5 shrink-0" size={14} />
+                  Ürün İçin Bilgi Al
+                </Button>
+              </div>
+
+              <Button
+                type="button"
+                className="mt-2.5 h-9 w-full rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-semibold shadow-sm md:hidden"
+                size="sm"
+                onClick={handleInquiryClick}
+              >
+                <MessageCircle className="mr-1.5 shrink-0" size={14} />
+                Ürün İçin Bilgi Al
+              </Button>
+            </>
+          ) : (
+            addToCartLabel && !isCompact && (
+              <>
+                <div className="mt-2.5 hidden overflow-hidden transition-all duration-300 md:block md:max-h-0 md:opacity-0 md:group-hover:max-h-12 md:group-hover:opacity-100">
+                  <Button
+                    type="button"
+                    className="btn-gradient h-9 w-full rounded-xl text-xs font-semibold shadow-sm disabled:cursor-not-allowed disabled:opacity-60"
+                    size="sm"
+                    onClick={handleAddToCart}
+                    disabled={isAdding}
+                  >
+                    {isAdding ? (
+                      <Loader2 size={14} className="mr-1.5 animate-spin" />
+                    ) : (
+                      <ShoppingBag className="mr-1.5" size={14} />
+                    )}
+                    {isAdding ? addToCartSubmitting : addToCartLabel}
+                  </Button>
+                </div>
+
+                <Button
+                  type="button"
+                  className="btn-gradient mt-2.5 h-9 w-full rounded-xl text-xs font-semibold shadow-sm md:hidden disabled:cursor-not-allowed disabled:opacity-60"
                   size="sm"
                   onClick={handleAddToCart}
-                  disabled={isAdding || isOutOfStock}
+                  disabled={isAdding}
                 >
                   {isAdding ? (
                     <Loader2 size={14} className="mr-1.5 animate-spin" />
                   ) : (
                     <ShoppingBag className="mr-1.5" size={14} />
                   )}
-                  {isOutOfStock ? "Tükendi" : isAdding ? addToCartSubmitting : addToCartLabel}
+                  {isAdding ? addToCartSubmitting : addToCartLabel}
                 </Button>
-              </div>
-
-              <Button
-                type="button"
-                className="btn-gradient mt-2.5 h-9 w-full rounded-xl text-xs font-semibold shadow-sm md:hidden disabled:cursor-not-allowed disabled:opacity-60"
-                size="sm"
-                onClick={handleAddToCart}
-                disabled={isAdding || isOutOfStock}
-              >
-                {isAdding ? (
-                  <Loader2 size={14} className="mr-1.5 animate-spin" />
-                ) : (
-                  <ShoppingBag className="mr-1.5" size={14} />
-                )}
-                {isOutOfStock ? "Tükendi" : isAdding ? addToCartSubmitting : addToCartLabel}
-              </Button>
-            </>
+              </>
+            )
           )}
         </div>
       </article>
