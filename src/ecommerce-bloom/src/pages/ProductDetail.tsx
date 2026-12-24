@@ -341,8 +341,8 @@ const ProductDetail = () => {
         />
       ));
 
-  const primaryPhone = siteSettings.phones?.[0];
-  const inquiryWhatsAppHref = buildProductWhatsAppHref(primaryPhone, displayTitle, siteSettings.siteName);
+  const primaryPhone = settings.phones?.[0];
+  const inquiryWhatsAppHref = buildProductWhatsAppHref(primaryPhone, displayTitle, siteName);
   const inquiryTelHref = buildTelHref(primaryPhone);
 
   const PurchaseActions = () => (
