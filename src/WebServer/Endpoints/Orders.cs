@@ -1,3 +1,4 @@
+using ECommerce.Application.Marketplaces;
 using ECommerce.Application.Orders;
 using ECommerce.Application.Orders.DTOs;
 using ECommerce.Application.Payments;
@@ -30,13 +31,14 @@ public class Orders : EndpointGroupBase
         CreateOrderRequest request,
         ApplicationDbContext context,
         UserManager<ApplicationUser> userManager,
+        IMarketplaceSyncService marketplaceSync,
         HttpContext httpContext,
         CancellationToken cancellationToken)
     {
         var userId = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (!string.IsNullOrEmpty(userId))
-            return await CreateAuthenticatedOrderAsync(request, context, userId, cancellationToken);
+            return await CreateAuthenticatedOrderAsync(request, context, marketplaceSync, userId, cancellationToken);
 
         if (request.ShippingAddress is null || request.Items is null || request.Items.Length == 0)
         {
@@ -47,12 +49,13 @@ public class Orders : EndpointGroupBase
             });
         }
 
-        return await CreateGuestOrderAsync(request, context, httpContext, cancellationToken);
+        return await CreateGuestOrderAsync(request, context, marketplaceSync, httpContext, cancellationToken);
     }
 
     private static async Task<IResult> CreateAuthenticatedOrderAsync(
         CreateOrderRequest request,
         ApplicationDbContext context,
+        IMarketplaceSyncService marketplaceSync,
         string userId,
         CancellationToken cancellationToken)
     {
@@ -75,6 +78,7 @@ public class Orders : EndpointGroupBase
 
         return await FinalizeOrderAsync(
             context,
+            marketplaceSync,
             userId,
             address,
             cart.Items.Select(i => new GuestOrderItemRequest(i.ProductId, i.Quantity)).ToList(),
@@ -86,6 +90,7 @@ public class Orders : EndpointGroupBase
     private static async Task<IResult> CreateGuestOrderAsync(
         CreateOrderRequest request,
         ApplicationDbContext context,
+        IMarketplaceSyncService marketplaceSync,
         HttpContext httpContext,
         CancellationToken cancellationToken)
     {
@@ -131,6 +136,7 @@ public class Orders : EndpointGroupBase
 
         var result = await FinalizeOrderAsync(
             context,
+            marketplaceSync,
             guestUserId,
             address,
             lineItems,
@@ -149,6 +155,7 @@ public class Orders : EndpointGroupBase
 
     private static async Task<IResult> FinalizeOrderAsync(
         ApplicationDbContext context,
+        IMarketplaceSyncService marketplaceSync,
         string userId,
         Domain.Entities.Address address,
         IReadOnlyList<GuestOrderItemRequest> lineItems,
@@ -275,6 +282,11 @@ public class Orders : EndpointGroupBase
             context.CartItems.RemoveRange(clearCartItems);
 
         await context.SaveChangesAsync(cancellationToken);
+
+        if (productIds.Count > 0)
+        {
+            await marketplaceSync.AutoSyncProductsAsync(productIds, inventoryOnly: true, cancellationToken);
+        }
 
         var orderDto = MapToOrderDto(order);
         BankTransferInstructionsDto? paymentInstructions = null;
@@ -417,6 +429,7 @@ public class Orders : EndpointGroupBase
         string orderId,
         CancelOrderRequest request,
         ApplicationDbContext context,
+        IMarketplaceSyncService marketplaceSync,
         HttpContext httpContext,
         CancellationToken cancellationToken)
     {
@@ -457,6 +470,12 @@ public class Orders : EndpointGroupBase
         order.CancellationReason = request.Reason;
 
         await context.SaveChangesAsync(cancellationToken);
+
+        var cancelledProductIds = order.Items.Select(i => i.ProductId).Distinct().ToList();
+        if (cancelledProductIds.Count > 0)
+        {
+            await marketplaceSync.AutoSyncProductsAsync(cancelledProductIds, inventoryOnly: true, cancellationToken);
+        }
 
         return Results.Ok(new { success = true, message = "Sipariş başarıyla iptal edildi", data = new { order = new { id = order.Id, status = order.Status } } });
     }

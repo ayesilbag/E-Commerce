@@ -1,3 +1,4 @@
+using ECommerce.Application.Marketplaces;
 using ECommerce.Application.Products.DTOs;
 using ECommerce.Domain.Constants;
 using ECommerce.Domain.Entities;
@@ -117,6 +118,7 @@ public class AdminProducts : EndpointGroupBase
     private static async Task<IResult> CreateAsync(
         AdminProductRequest request,
         ApplicationDbContext context,
+        IMarketplaceSyncService marketplaceSync,
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.Name) || string.IsNullOrWhiteSpace(request.Sku) || string.IsNullOrWhiteSpace(request.Category))
@@ -149,6 +151,11 @@ public class AdminProducts : EndpointGroupBase
         context.Products.Add(product);
         await context.SaveChangesAsync(cancellationToken);
 
+        if (product.IsActive)
+        {
+            await marketplaceSync.AutoSyncProductsAsync([product.Id], inventoryOnly: false, cancellationToken);
+        }
+
         return Results.Created($"/api/admin/products/{product.Id}", new { success = true, data = ProductMapper.ToDto(product) });
     }
 
@@ -156,6 +163,7 @@ public class AdminProducts : EndpointGroupBase
         string productId,
         AdminProductRequest request,
         ApplicationDbContext context,
+        IMarketplaceSyncService marketplaceSync,
         CancellationToken cancellationToken)
     {
         var product = await context.Products
@@ -208,6 +216,11 @@ public class AdminProducts : EndpointGroupBase
 
         product.LastModified = DateTimeOffset.UtcNow;
         await context.SaveChangesAsync(cancellationToken);
+
+        if (product.IsActive)
+        {
+            await marketplaceSync.AutoSyncProductsAsync([product.Id], inventoryOnly: false, cancellationToken);
+        }
 
         return Results.Ok(new { success = true, data = ProductMapper.ToDto(product) });
     }

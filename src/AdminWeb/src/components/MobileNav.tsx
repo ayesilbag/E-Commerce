@@ -12,6 +12,7 @@ import {
   IconShipping,
   IconBank,
   IconCreditCard,
+  IconMarketplace,
   IconSettings,
 } from './Icons';
 
@@ -65,6 +66,9 @@ export default function MobileNav() {
             </NavLink>
             <NavLink to="/payment-clients" className="mobile-sheet-link" onClick={() => setMenuOpen(false)}>
               <IconCreditCard /> iyzico ödeme
+            </NavLink>
+            <NavLink to="/marketplaces" className="mobile-sheet-link" onClick={() => setMenuOpen(false)}>
+              <IconMarketplace /> Pazaryerleri
             </NavLink>
             <NavLink to="/site-settings" className="mobile-sheet-link" onClick={() => setMenuOpen(false)}>
               <IconSettings /> Site ayarları

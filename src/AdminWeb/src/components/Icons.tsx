@@ -116,6 +116,14 @@ export function IconSettings({ size = 20, className = '' }: IconProps) {
   );
 }
 
+export function IconMarketplace({ size = 20, className = '' }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} aria-hidden>
+      <path d="M3 9l1.5-5h15L21 9M3 9v1a3 3 0 006 0V9m0 0v1a3 3 0 006 0V9m0 0v1a3 3 0 006 0V9M5 13v7h14v-7" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function IconGrip({ size = 20, className = '' }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} aria-hidden>

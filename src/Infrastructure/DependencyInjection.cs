@@ -17,8 +17,10 @@ using ECommerce.Infrastructure.Data;
 using ECommerce.Infrastructure.Email;
 using ECommerce.Infrastructure.Data.Interceptors;
 using ECommerce.Infrastructure.Identity;
+using ECommerce.Infrastructure.Marketplaces;
 using ECommerce.Infrastructure.Payments;
 using ECommerce.Infrastructure.Services;
+using ECommerce.Application.Marketplaces;
 using ECommerce.Application.Payments;
 
 namespace ECommerce.Infrastructure;
@@ -94,6 +96,12 @@ public static class DependencyInjection
         services.AddSingleton<ITurnstileVerifier, TurnstileVerifier>();
         services.AddScoped<IPaymentClientResolver, PaymentClientResolver>();
         services.AddScoped<IIyzicoCheckoutService, IyzicoCheckoutService>();
+
+        services.AddHttpClient(nameof(TrendyolMarketplaceClient));
+        services.AddHttpClient(nameof(HepsiburadaMarketplaceClient));
+        services.AddScoped<IMarketplaceClient, TrendyolMarketplaceClient>();
+        services.AddScoped<IMarketplaceClient, HepsiburadaMarketplaceClient>();
+        services.AddScoped<IMarketplaceSyncService, MarketplaceSyncService>();
 
         return services;
     }

@@ -10,6 +10,7 @@ import {
   IconShipping,
   IconBank,
   IconCreditCard,
+  IconMarketplace,
   IconSettings,
 } from './Icons';
 import MobileNav from './MobileNav';
@@ -65,6 +66,10 @@ export default function Layout() {
           <NavLink to="/payment-clients" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
             <IconCreditCard />
             iyzico
+          </NavLink>
+          <NavLink to="/marketplaces" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+            <IconMarketplace />
+            Pazaryerleri
           </NavLink>
           <NavLink to="/site-settings" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
             <IconSettings />

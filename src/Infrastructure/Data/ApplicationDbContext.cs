@@ -26,6 +26,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<PaymentSession> PaymentSessions => Set<PaymentSession>();
     public DbSet<PaymentSettings> PaymentSettings => Set<PaymentSettings>();
     public DbSet<SiteSettings> SiteSettings => Set<SiteSettings>();
+    public DbSet<MarketplaceAccount> MarketplaceAccounts => Set<MarketplaceAccount>();
+    public DbSet<MarketplaceSyncLog> MarketplaceSyncLogs => Set<MarketplaceSyncLog>();
 
     // Orders
     public DbSet<Order> Orders => Set<Order>();

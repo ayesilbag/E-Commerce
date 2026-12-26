@@ -20,6 +20,8 @@ public interface IApplicationDbContext
     DbSet<PaymentSession> PaymentSessions { get; }
     DbSet<PaymentSettings> PaymentSettings { get; }
     DbSet<SiteSettings> SiteSettings { get; }
+    DbSet<MarketplaceAccount> MarketplaceAccounts { get; }
+    DbSet<MarketplaceSyncLog> MarketplaceSyncLogs { get; }
 
     // Orders
     DbSet<Order> Orders { get; }
